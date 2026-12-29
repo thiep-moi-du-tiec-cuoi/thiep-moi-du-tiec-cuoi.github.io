@@ -36,7 +36,7 @@ main section.reveal.is-visible{opacity:1;transform:translateY(0)}
 section.reveal.is-visible::before{animation:ornamentGlow 1.8s ease-out both}
 @keyframes ornamentGlow{0%{filter:brightness(1)}45%{filter:brightness(1.65) drop-shadow(0 0 5px #e2bc7a88)}100%{filter:brightness(1.12)}}
 .guest{font-size:22px;color:var(--gold);margin-bottom:16px}
-.card .cover-names{font-size:clamp(40px,10vw,48px);line-height:1.05;margin:4px 0 8px}
+.card .cover-names{font-family:'Great Vibes',cursive;font-size:clamp(44px,12vw,56px);font-weight:400;line-height:1.15;color:#541419;margin:4px 0 8px}
 .card .cover-names span{display:block;white-space:nowrap}
 #musicBtn{position:fixed;right:16px;bottom:16px;z-index:10;width:46px;height:46px;padding:0}
 #musicBtn.on{animation:spin 3s linear infinite}
