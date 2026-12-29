@@ -44,38 +44,50 @@ function createGuestLinks() {
 
     const rowCount = lastRow - 1;
     const input = sheet.getRange(2, 1, rowCount, 4).getDisplayValues();
+    const oldLinkFormulas = sheet.getRange(2, 2, rowCount, 1).getFormulas();
     const slugsInUse = Object.create(null);
     input.forEach(function(row) {
       const slug = slugFromInvitationUrl(row[1]);
       if (slug) slugsInUse[slug] = true;
     });
 
-    const results = input.map(function(row) {
+    const results = input.map(function(row, index) {
       const name = row[0].trim();
       const previousLink = row[1].trim();
-      if (!name) return [row[1], row[2], row[3]];
+      if (!name) return [row[1], row[2], row[3], oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
       if (!isValidGuestName(name)) {
-        return [previousLink, row[2], 'Lỗi: tên không hợp lệ (1–60 ký tự; không bắt đầu bằng = + - @)'];
+        return [row[1], row[2], 'Lỗi: tên không hợp lệ (1–60 ký tự; không bắt đầu bằng = + - @)', oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
       }
       if (previousLink) {
-        return [previousLink, row[2], 'Đã có link; giữ nguyên, không tạo lại.'];
+        try {
+          const targetUrl = normalizeInvitationUrl(previousLink);
+          const shortLink = compactInvitationUrl(targetUrl);
+          const message = makeInvitationMessage(name, shortLink);
+          return [shortLink, message, 'Đã cập nhật link dạng gọn; trang và tên đường dẫn được giữ nguyên.', makeHyperlinkFormula(targetUrl, shortLink)];
+        } catch (error) {
+          return [row[1], row[2], 'Lỗi: link cũ không hợp lệ - ' + String(error && error.message || error).slice(0, 200), oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
+        }
       }
 
       try {
         const slug = createUniqueGuestPage(name, token, slugsInUse);
         slugsInUse[slug] = true;
-        const link = INVITATION_URL + slug + '/';
-        const message = 'Thân mời ' + name + ' đến chung vui lễ đám hỏi và vu quy của Kim Tuyền & Phùng Hiếu lúc 10:00, Thứ Bảy ngày 16/01/2027. Xem thiệp và xác nhận tham dự: ' + link;
-        return [link, message, 'Đã tạo trang mời.'];
+        const targetUrl = INVITATION_URL + slug + '/';
+        const shortLink = compactInvitationUrl(targetUrl);
+        const message = makeInvitationMessage(name, shortLink);
+        return [shortLink, message, 'Đã tạo trang mời.', makeHyperlinkFormula(targetUrl, shortLink)];
       } catch (error) {
-        return [previousLink, row[2], 'Lỗi: ' + String(error && error.message || error).slice(0, 250)];
+        return [row[1], row[2], 'Lỗi: ' + String(error && error.message || error).slice(0, 250), oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
       }
     });
 
-    sheet.getRange(2, 2, rowCount, 3).setNumberFormat('@').setValues(results);
+    const linkFormulas = results.map(function(row) { return [row[3] || '']; });
+    sheet.getRange(2, 2, rowCount, 1).setFormulas(linkFormulas);
+    sheet.getRange(2, 3, rowCount, 2).setNumberFormat('@').setValues(results.map(function(row) { return [row[1], row[2]]; }));
     const successCount = results.filter(function(row) { return row[2].indexOf('Đã tạo trang') === 0; }).length;
     const errorCount = results.filter(function(row) { return row[2].indexOf('Lỗi:') === 0; }).length;
-    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
+    const updatedCount = results.filter(function(row) { return row[2].indexOf('Đã cập nhật link dạng gọn') === 0; }).length;
+    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + updatedCount + ' link cũ đã rút gọn; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
   } finally {
     lock.releaseLock();
   }
@@ -169,10 +181,54 @@ function slugifyGuestName(name) {
 }
 
 function slugFromInvitationUrl(url) {
-  if (url.indexOf(INVITATION_URL) !== 0) return '';
-  const remainder = url.substring(INVITATION_URL.length).split(/[?#]/)[0];
+  if (!String(url || '').trim()) return '';
+  let normalized;
+  try {
+    normalized = normalizeInvitationUrl(url);
+  } catch (error) {
+    return '';
+  }
+  let remainder;
+  if (normalized.indexOf(INVITATION_URL) === 0) {
+    remainder = normalized.substring(INVITATION_URL.length).split(/[?#]/)[0];
+  } else {
+    const oldBase = 'https://nguyenphunghieumomo-prog.github.io/kim-tuyen-phung-hieu/';
+    if (normalized.indexOf(oldBase) === 0) remainder = normalized.substring(oldBase.length).split(/[?#]/)[0];
+    else return '';
+  }
   const slug = remainder.split('/')[0];
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : '';
+}
+
+function normalizeInvitationUrl(value) {
+  const text = String(value || '').trim();
+  const url = /^https?:\/\//i.test(text) ? text : 'https://' + text;
+  const parsed = url.match(/^https:\/\/([^/?#]+)(\/[^?#]*)?(?:\?[^#]*)?(?:#.*)?$/i);
+  if (!parsed) throw new Error('Dùng link HTTPS hợp lệ.');
+  const host = parsed[1].toLowerCase();
+  if (host !== GITHUB_OWNER + '.github.io' && host !== 'nguyenphunghieumomo-prog.github.io') {
+    throw new Error('Link không thuộc các domain thiệp đã dùng.');
+  }
+  let path = parsed[2] || '/';
+  path = path.replace(/\/{2,}/g, '/');
+  if (!/^[a-zA-Z0-9._~!$&'()*+,;=:@%\/-]*$/.test(path)) throw new Error('Đường dẫn link cũ không hợp lệ.');
+  return 'https://' + host + (path.replace(/\/$/, '') || '/') + (path === '/' ? '' : '/') + (text.match(/\?[^#]*/)?.[0] || '') + (text.match(/#.*$/)?.[0] || '');
+}
+
+function compactInvitationUrl(url) {
+  return String(url).replace(/^https:\/\//i, '').replace(/\/(?=([?#]|$))/g, '');
+}
+
+function makeHyperlinkFormula(targetUrl, displayText) {
+  return '=HYPERLINK("' + targetUrl.replace(/"/g, '""') + '","' + displayText.replace(/"/g, '""') + '")';
+}
+
+function makeLiteralFormula(value) {
+  return value ? '="' + String(value).replace(/"/g, '""') + '"' : '';
+}
+
+function makeInvitationMessage(name, shortLink) {
+  return 'Thân mời ' + name + ' đến chung vui lễ đám hỏi và vu quy của Kim Tuyền & Phùng Hiếu lúc 10:00, Thứ Bảy ngày 16/01/2027. Xem thiệp và xác nhận tham dự: ' + shortLink;
 }
 
 function isValidGuestName(name) {
