@@ -15,9 +15,9 @@ h2{color:var(--gold);font-size:26px;margin-bottom:24px}
 button{font:600 17px 'Cormorant Garamond',serif;background:var(--gold);color:var(--bg);border:0;border-radius:30px;padding:10px 26px;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 a{color:var(--gold)}
-#cover{position:fixed;inset:0;z-index:20;background:var(--deep);display:grid;place-items:center;padding:20px;transition:opacity .8s,visibility .8s}
+#cover{position:fixed;inset:0;z-index:20;background:var(--deep);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px;transition:opacity .8s,visibility .8s}
 #cover.hide{opacity:0;visibility:hidden}
-.card{position:relative;isolation:isolate;width:min(400px,100%);padding:32px;border:1px solid var(--gold);outline:1px solid #e2bc7a66;outline-offset:6px;background:#6b0509}
+.card{position:relative;isolation:isolate;width:min(400px,calc(100vw - 56px));max-width:100%;padding:32px;border:1px solid var(--gold);outline:1px solid #e2bc7a66;outline-offset:6px;background:#6b0509}
 .card::before,.card::after{content:"";position:absolute;pointer-events:none;border-radius:inherit}
 .card::before{inset:-3px;border:1px solid #f1d59a;box-shadow:0 0 calc(12px * var(--glow)) rgba(255,210,130,.45),0 0 calc(35px * var(--glow)) rgba(226,188,122,.35),0 0 calc(80px * var(--glow)) rgba(226,188,122,.22),inset 0 0 calc(25px * var(--glow)) rgba(226,188,122,.15);animation:cardGlow 3s ease-in-out infinite}
 .card::after{inset:-2px;padding:2px;background:conic-gradient(from var(--border-angle,0deg),transparent 0deg 300deg,#e2bc7a33 318deg,#fff3cf 336deg,#e2bc7a 348deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:borderSweep 5s linear infinite}
