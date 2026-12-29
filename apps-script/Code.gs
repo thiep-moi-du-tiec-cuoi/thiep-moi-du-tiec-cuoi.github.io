@@ -5,6 +5,9 @@ const GITHUB_REPO = 'thiep-moi-du-tiec-cuoi.github.io';
 const INVITATION_URL = 'https://' + GITHUB_OWNER + '.github.io/';
 const MAX_NAME_LENGTH = 60;
 const MAX_GUEST_LENGTH = 60;
+const FIXED_PREVIEW_TITLE = 'Thiệp Mời Dự Tiệc Cưới - Kim Tuyền & Phùng Hiếu';
+const FIXED_PREVIEW_DESCRIPTION_PREFIX = 'Trân trọng kính mời ';
+const FIXED_PREVIEW_DESCRIPTION_SUFFIX = ' tới dự bữa tiệc chung vui cùng gia đình nhà gái ngày 16 tháng 1 năm 2027';
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -61,9 +64,13 @@ function createGuestLinks() {
       if (previousLink) {
         try {
           const targetUrl = normalizeInvitationUrl(previousLink);
-          const shortLink = compactInvitationUrl(targetUrl);
+          const slug = slugFromInvitationUrl(targetUrl);
+          if (!slug) throw new Error('Không xác định được slug trang từ link cũ.');
+          updateGuestPage(name, slug, token);
+          const publicTargetUrl = INVITATION_URL + slug + '/';
+          const shortLink = compactInvitationUrl(publicTargetUrl);
           const message = makeInvitationMessage(name, shortLink);
-          return [shortLink, message, 'Đã cập nhật link dạng gọn; trang và tên đường dẫn được giữ nguyên.', makeHyperlinkFormula(targetUrl, shortLink)];
+          return [shortLink, message, 'Đã cập nhật trang khách theo link hiện có.', makeHyperlinkFormula(publicTargetUrl, shortLink)];
         } catch (error) {
           return [row[1], row[2], 'Lỗi: link cũ không hợp lệ - ' + String(error && error.message || error).slice(0, 200), oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
         }
@@ -86,8 +93,8 @@ function createGuestLinks() {
     sheet.getRange(2, 3, rowCount, 2).setNumberFormat('@').setValues(results.map(function(row) { return [row[1], row[2]]; }));
     const successCount = results.filter(function(row) { return row[2].indexOf('Đã tạo trang') === 0; }).length;
     const errorCount = results.filter(function(row) { return row[2].indexOf('Lỗi:') === 0; }).length;
-    const updatedCount = results.filter(function(row) { return row[2].indexOf('Đã cập nhật link dạng gọn') === 0; }).length;
-    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + updatedCount + ' link cũ đã rút gọn; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
+    const updatedCount = results.filter(function(row) { return row[2].indexOf('Đã cập nhật trang khách theo link hiện có.') === 0; }).length;
+    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + updatedCount + ' trang khách đã cập nhật; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
   } finally {
     lock.releaseLock();
   }
@@ -102,8 +109,9 @@ function createUniqueGuestPage(name, token, slugsInUse) {
     const path = slug + '/index.html';
     const existing = githubContentsRequest('get', path, token);
     if (existing.getResponseCode() === 200) {
+      updateGuestPage(name, slug, token, existing, indexHtml);
       slugsInUse[slug] = true;
-      continue;
+      return slug;
     }
     if (existing.getResponseCode() !== 404) {
       throw new Error('GitHub kiểm tra đường dẫn thất bại (HTTP ' + existing.getResponseCode() + ').');
@@ -118,13 +126,34 @@ function createUniqueGuestPage(name, token, slugsInUse) {
     if (response.getResponseCode() === 409 || response.getResponseCode() === 422) {
       const afterConflict = githubContentsRequest('get', path, token);
       if (afterConflict.getResponseCode() === 200) {
+        updateGuestPage(name, slug, token, afterConflict, indexHtml);
         slugsInUse[slug] = true;
-        continue;
+        return slug;
       }
     }
     throw new Error('GitHub không tạo được trang (HTTP ' + response.getResponseCode() + ').');
   }
   throw new Error('Không tìm được slug trống cho tên khách.');
+}
+
+function updateGuestPage(name, slug, token, existingFile, sourceHtml) {
+  const path = slug + '/index.html';
+  const existing = existingFile || githubContentsRequest('get', path, token);
+  if (existing.getResponseCode() !== 200) {
+    throw new Error('Không tìm thấy trang hiện có ' + slug + ' (HTTP ' + existing.getResponseCode() + ').');
+  }
+  const file = JSON.parse(existing.getContentText());
+  const rootHtml = sourceHtml || getRootInvitationHtml(token);
+  const personalizedHtml = personalizeInvitationHtml(rootHtml, name, slug);
+  const payload = {
+    message: 'Update invitation page for ' + name,
+    content: Utilities.base64Encode(personalizedHtml, Utilities.Charset.UTF_8),
+    sha: file.sha
+  };
+  const response = githubContentsRequest('put', path, token, payload);
+  if (response.getResponseCode() !== 200) {
+    throw new Error('GitHub không cập nhật được trang (HTTP ' + response.getResponseCode() + ').');
+  }
 }
 
 function getRootInvitationHtml(token) {
@@ -141,9 +170,18 @@ function personalizeInvitationHtml(sourceHtml, name, slug) {
   const baseTag = '<base href="/">';
   let html = sourceHtml.replace(/<head([^>]*)>/i, '<head$1>\n' + baseTag);
   const invitedGuestTag = '<meta name="invited-guest" content="' + escapeHtml(name) + '">';
+  html = html.replace(/<meta\s+name="invited-guest"[^>]*>/gi, '');
   html = html.replace(/<\/head>/i, invitedGuestTag + '\n</head>');
+  html = html.replace(/<title>[^<]*<\/title>/i, '<title>' + escapeHtml(FIXED_PREVIEW_TITLE) + '</title>');
   html = html.replace(/(<meta\s+property="og:title"\s+content=")[^"]*(">)/i, function(match, prefix, suffix) {
-    return prefix + escapeHtml('Thân mời ' + name) + suffix;
+    return prefix + escapeHtml(FIXED_PREVIEW_TITLE) + suffix;
+  });
+  const description = FIXED_PREVIEW_DESCRIPTION_PREFIX + name + FIXED_PREVIEW_DESCRIPTION_SUFFIX;
+  html = html.replace(/(<meta\s+property="og:description"\s+content=")[^"]*(">)/i, function(match, prefix, suffix) {
+    return prefix + escapeHtml(description) + suffix;
+  });
+  html = html.replace(/(<meta\s+name="description"\s+content=")[^"]*(">)/i, function(match, prefix, suffix) {
+    return prefix + escapeHtml(description) + suffix;
   });
   html = html.replace(/(<meta\s+property="og:url"\s+content=")[^"]*(">)/i, function(match, prefix, suffix) {
     return prefix + INVITATION_URL + slug + '/' + suffix;
