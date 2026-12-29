@@ -1,0 +1,16 @@
+.guestbook-section{min-height:0;padding:48px 28px 56px}
+.guestbook-section h2{margin-bottom:20px;letter-spacing:.08em}
+.guestbook-form{display:grid;gap:8px;padding:16px;border:1px solid #e2bc7a66;border-radius:12px;background:#26020466;text-align:left}
+.guestbook-form input,.guestbook-form textarea{margin:0;border-color:#e2bc7a88;font-size:16px}
+.guestbook-form input::placeholder,.guestbook-form textarea::placeholder{color:#d7ad6d99}
+.guestbook-form textarea{resize:vertical;min-height:72px}
+.guestbook-form button{justify-self:end;padding:8px 20px;font-size:14px}
+.guestbook-form button:disabled{opacity:.65;cursor:wait}
+.guestbook-status{min-height:1.2em;margin:0;color:var(--gold);font-size:14px}
+.guestbook-entries{display:grid;gap:8px;max-height:420px;overflow-y:auto;margin-top:20px;padding-right:4px;scrollbar-color:#d6d6d6 #4a4a4a;scrollbar-width:thin;text-align:left}
+.guestbook-entry{padding:10px 12px;border:1px solid #e2bc7a55;border-radius:12px;background:#2602044d;overflow-wrap:anywhere}
+.guestbook-entry-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;color:var(--gold);font-weight:600}
+.guestbook-entry time{flex:none;color:#b38b51;font-size:12px;font-weight:400}
+.guestbook-entry p{margin-top:4px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+.guestbook-empty{padding:14px;color:#d6b77f99;text-align:center}
+@media(max-width:480px){.guestbook-section{padding:42px 22px}.guestbook-form{padding:12px}.guestbook-entries{max-height:380px}}
