@@ -10,6 +10,7 @@ h1,.script{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;color:
 h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600}
 h1{font-size:clamp(40px,10vw,48px);line-height:1.2}h1 span{display:block;font-size:.75em}
 h2{color:var(--gold);font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(26px,7vw,30px);margin-bottom:24px}
+h3{font-size:clamp(26px,7vw,28px)}
 .script{font-size:30px}.big{font-size:clamp(40px,10vw,48px)}
 .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .seal{width:76px;height:76px;margin:0 auto 20px;border-radius:50%;background:var(--gold);color:var(--bg);font-size:42px;display:grid;place-items:center}
@@ -46,7 +47,7 @@ section.reveal.is-visible::before{animation:ornamentGlow 1.8s ease-out both}
 @keyframes starTwinkle{from{opacity:.35;transform:scale(.62) rotate(-10deg)}to{opacity:1;transform:scale(1) rotate(10deg)}}
 #countdown{display:flex;justify-content:center;gap:10px;margin:20px 0}
 .event-time{margin-top:16px;color:var(--gold);font-size:22px}
-.event-details h3{color:var(--gold);font-size:20px;text-transform:uppercase;letter-spacing:.04em}
+.event-details h3{color:var(--gold);font-size:26px;text-transform:uppercase;letter-spacing:.04em}
 .event-details .event-time{margin:8px 0 16px;font-size:30px}
 .event-date{display:flex;align-items:center;justify-content:center;gap:14px;text-transform:uppercase;color:var(--gold)}
 .event-date b{padding:0 14px;border-left:1px solid var(--gold);border-right:1px solid var(--gold);font-size:30px;font-weight:400}
