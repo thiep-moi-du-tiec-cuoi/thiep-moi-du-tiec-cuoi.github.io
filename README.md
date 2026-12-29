@@ -8,9 +8,9 @@ Mở `index.html` bằng Live Server trong VS Code hoặc phục vụ thư mục
 
 ## Cá nhân hóa khách mời
 
-Link riêng có dạng `?khach=<tên đã mã hóa>`. Tên được giải mã tự động, hiển thị trên bìa, điền sẵn vào form xác nhận và gửi kèm phản hồi RSVP. Nếu không có tên, thiệp hiển thị “Quý khách”.
+Apps Script tạo trang riêng cho từng khách bằng GitHub Contents API, dạng `https://thiep-moi-du-tiec-cuoi.github.io/<slug>/`. Trang lưu cố định tại `<slug>/index.html`; trang mới có tên đã escape an toàn, Open Graph riêng và `<base href="/">` để tải CSS, JavaScript, nhạc và ảnh từ gốc website. Tên khách hiển thị trên bìa, điền sẵn vào RSVP và sổ lưu bút.
 
-Trong Google Sheet gắn với Apps Script, chạy lại `onOpen` hoặc tải lại Sheet để hiện menu **Tạo link**. Chọn **Tạo link → Tạo link và tin nhắn mời**; lần đầu script tạo tab `KhachMoi` và tiêu đề. Nhập tên khách ở cột A từ dòng 2, rồi chạy mục menu đó để tạo link ở cột B và tin nhắn soạn sẵn ở cột C.
+Trong tab `KhachMoi`, nhập tên ở cột A rồi chọn **Tạo link → Tạo link và tin nhắn mời**. Script ghi link, tin nhắn và trạng thái vào cột B–D. Slug dùng chữ Latin không dấu; tên trùng được thêm `-2`, `-3`. Đặt fine-grained token vào **Apps Script → Project Settings → Script Properties** với tên `GITHUB_TOKEN`; token chỉ cần quyền **Contents: Read and write** trên repository Pages.
 
 ## Cấu hình
 
@@ -21,5 +21,5 @@ Lưu bút cần cấu hình `dbUrl` và Firebase Realtime Database Rules cho nh�
 
 ## Triển khai
 
-Trang được xuất bản bằng GitHub Pages từ nhánh `main`, thư mục gốc `/`.
-Link chính thức: https://nguyenphunghieumomo-prog.github.io/thiep-cuoi/
+Trang gốc được xuất bản bằng GitHub Pages từ nhánh `main`, thư mục gốc `/` trong repository `thiep-moi-du-tiec-cuoi.github.io`.
+Link chính thức: https://thiep-moi-du-tiec-cuoi.github.io/

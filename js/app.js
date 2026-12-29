@@ -1,8 +1,8 @@
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
-// Tên khách: index.html?khach=Anh%20Quân
-const guestParam = new URLSearchParams(location.search).get('khach');
+// Tên khách có thể đến từ query cũ hoặc metadata của trang mời riêng.
+const guestParam = new URLSearchParams(location.search).get('khach') || document.querySelector('meta[name="invited-guest"]')?.content;
 const guest = guestParam?.trim().slice(0, 60) || '';
 $('.guest').textContent = guest || 'Quý khách';
 if (guest) $('#wName').value = guest;
