@@ -1,6 +1,5 @@
 // Sửa nội dung tại đây
 const CONFIG = {
-  dbUrl: '', // URL gốc Firebase Realtime Database, dạng https://....firebasedatabase.app (không thêm /wishes.json)
   rsvpUrl: 'https://script.google.com/macros/s/AKfycbxw2bhK1lQm4girmUuTxMwminbjweG5JDnI5juXzmxQSLJG244WzKAYkJMlbrJ2_qEGgg/exec', // URL Google Apps Script Web App nhận xác nhận tham dự
   date: '2027-01-16T10:00:00+07:00', // giờ lễ đính hôn
   coverPhoto: 'assets/1.jpg',

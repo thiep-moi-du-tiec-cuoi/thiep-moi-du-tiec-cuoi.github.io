@@ -15,7 +15,7 @@ h2{color:var(--gold);font-size:26px;margin-bottom:24px}
 button{font:600 17px 'Cormorant Garamond',serif;background:var(--gold);color:var(--bg);border:0;border-radius:30px;padding:10px 26px;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 a{color:var(--gold)}
-#cover{position:fixed;inset:0;z-index:20;background:var(--deep);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px;transition:opacity .8s,visibility .8s}
+#cover{position:fixed;inset:0;z-index:20;background:var(--deep);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px;overflow-y:auto;transition:opacity .8s,visibility .8s}
 #cover.hide{opacity:0;visibility:hidden}
 .card{position:relative;isolation:isolate;width:min(400px,calc(100vw - 56px));max-width:100%;padding:32px;border:1px solid var(--gold);outline:1px solid #e2bc7a66;outline-offset:6px;background:#6b0509}
 .card::before,.card::after{content:"";position:absolute;pointer-events:none;border-radius:inherit}
@@ -34,6 +34,8 @@ main section.reveal.is-visible{opacity:1;transform:translateY(0)}
 section.reveal.is-visible::before{animation:ornamentGlow 1.8s ease-out both}
 @keyframes ornamentGlow{0%{filter:brightness(1)}45%{filter:brightness(1.65) drop-shadow(0 0 5px #e2bc7a88)}100%{filter:brightness(1.12)}}
 .guest{font-size:22px;color:var(--gold);margin-bottom:16px}
+.card .cover-names{font-size:clamp(26px,8.5vw,34px);line-height:1.15;margin:4px 0 8px}
+.card .cover-names span{display:block;white-space:nowrap}
 #musicBtn{position:fixed;right:16px;bottom:16px;z-index:10;width:46px;height:46px;padding:0}
 #musicBtn.on{animation:spin 3s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -62,8 +64,6 @@ section.reveal.is-visible::before{animation:ornamentGlow 1.8s ease-out both}
 .place{margin-bottom:32px}.place iframe{width:100%;height:220px;border:0;border-radius:8px;margin:8px 0}
 ol,ul{list-style:none}
 input,textarea{width:100%;margin-bottom:10px;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid #e2bc7a77;border-radius:6px}
-#wishes{max-height:320px;overflow:auto;margin-top:20px;text-align:left}
-#wishes li{border:1px solid #e2bc7a44;border-radius:8px;padding:10px;margin-bottom:8px;overflow-wrap:anywhere}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}
 #timeline li{padding:12px 0;text-align:center;text-wrap:balance}
 #timeline b{display:block;color:var(--gold);font-size:22px}

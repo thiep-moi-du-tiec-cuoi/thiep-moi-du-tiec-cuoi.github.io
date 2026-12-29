@@ -12,10 +12,10 @@ Dùng chung một link cho mọi khách: https://thiep-moi-du-tiec-cuoi.github.i
 
 ## Cấu hình
 
-- `js/config.js`: URL Apps Script RSVP, URL Firebase lưu bút, giờ sự kiện, ảnh, địa điểm và lịch trình.
+- `js/config.js`: URL Apps Script RSVP, giờ sự kiện, ảnh, địa điểm và lịch trình.
 - `assets/`: ảnh đã tối ưu và nhạc MP3.
 
-Lưu bút cần cấu hình `dbUrl` và Firebase Realtime Database Rules cho nhánh `wishes`. RSVP được ghi vào tab `RSVP` bởi Apps Script Web App; `rsvpUrl` phải trỏ đến URL `/exec` đã triển khai.
+RSVP được ghi vào tab `RSVP` bởi Apps Script Web App; `rsvpUrl` phải trỏ đến URL `/exec` đã triển khai.
 
 ## Triển khai
 

@@ -5,7 +5,6 @@ const el = (tag, props = {}) => Object.assign(document.createElement(tag), props
 const guestParam = new URLSearchParams(location.search).get('khach') || document.querySelector('meta[name="invited-guest"]')?.content;
 const guest = guestParam?.trim().slice(0, 60) || '';
 $('.guest').textContent = guest || 'Quý khách';
-if (guest) $('#wName').value = guest;
 $('#coverPhoto').src = CONFIG.coverPhoto;
 
 // Mở thiệp + nhạc
@@ -169,57 +168,6 @@ CONFIG.places.forEach(p => {
 });
 
 CONFIG.timeline.forEach(([t, n]) => $('#timeline').insertAdjacentHTML('beforeend', `<li><b>${t}</b><span>${n}</span></li>`));
-
-// Lưu bút: đồng bộ qua Firebase Realtime Database; chỉ hiển thị bằng textContent.
-function showWish(w) {
-  if (!w || typeof w.name !== 'string' || typeof w.text !== 'string') return;
-  const li = el('li'); li.append(el('b', {textContent:w.name}), el('p', {textContent:w.text})); $('#wishes').prepend(li);
-}
-const wishMsg = $('#wishMsg');
-const dbBase = CONFIG.dbUrl.replace(/\/$/, '');
-async function loadWishes() {
-  if (!dbBase) {
-    wishMsg.textContent = 'Sổ lưu bút đang chờ cấu hình Firebase.';
-    return;
-  }
-  try {
-    const url = `${dbBase}/wishes.json?orderBy=%22$key%22&limitToLast=50`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Firebase HTTP ${res.status}`);
-    const data = await res.json();
-    if (data && typeof data === 'object') Object.values(data).forEach(showWish);
-  } catch {
-    wishMsg.textContent = 'Chưa tải được sổ lưu bút. Vui lòng thử lại sau.';
-  }
-}
-loadWishes();
-$('#wishForm').onsubmit = async e => {
-  e.preventDefault();
-  const w = {name:$('#wName').value.trim(), text:$('#wText').value.trim()};
-  if (!w.name || !w.text) return;
-  if (!dbBase) {
-    wishMsg.textContent = 'Chưa gửi được: thiệp chưa kết nối Firebase.';
-    return;
-  }
-  const submitButton = $('#wishForm button[type="submit"]') || $('#wishForm button');
-  submitButton.disabled = true;
-  wishMsg.textContent = 'Đang gửi lời chúc…';
-  try {
-    const res = await fetch(`${dbBase}/wishes.json`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...w, time:Date.now()})
-    });
-    if (!res.ok) throw new Error(`Firebase HTTP ${res.status}`);
-    showWish(w);
-    $('#wText').value = '';
-    wishMsg.textContent = 'Đã gửi lời chúc. Cảm ơn bạn!';
-  } catch {
-    wishMsg.textContent = 'Chưa gửi được lời chúc. Vui lòng thử lại sau.';
-  } finally {
-    submitButton.disabled = false;
-  }
-};
 
 // Xác nhận tham dự
 $('#rsvpBtn').onclick = () => { $('#rName').value = ''; $('#rCount').value = '1'; $('#rMsg').textContent = ''; $('#rsvp').showModal(); };
