@@ -26,7 +26,6 @@
 <div id="cover">
   <div class="card">
     <div class="seal">囍</div>
-    <p>Lễ đám hỏi &amp; vu quy</p>
     <p class="script cover-names" aria-label="Kim Tuyền và Phùng Hiếu"><span>Kim Tuyền</span><span>&amp;</span><span>Phùng Hiếu</span></p>
     <p>16 tháng 1, 2027</p>
     <p>Thân mời</p>
@@ -90,8 +89,11 @@
 
   <section>
     <h2>Album ảnh</h2>
-    <div id="album"></div>
-    <div class="nav"><button id="prev" aria-label="Ảnh trước">‹</button><button id="next" aria-label="Ảnh sau">›</button></div>
+    <div id="album" aria-label="Album ảnh cưới">
+      <button id="prev" class="album-arrow album-arrow-prev" type="button" aria-label="Ảnh trước">‹</button>
+      <button id="next" class="album-arrow album-arrow-next" type="button" aria-label="Ảnh tiếp theo">›</button>
+    </div>
+    <div id="albumDots" class="album-dots" role="group" aria-label="Chọn ảnh trong album"></div>
   </section>
 
   <section>
