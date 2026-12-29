@@ -446,8 +446,32 @@ function isGuestPageReady(url, name) {
 }
 
 function extractMetaContent(html, attribute, value) {
-  const escapedValue = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp('<meta\\s+[^>]*' + attribute + '=["\\']' + escapedValue + '["\\'][^>]*content=["\\']([^"\\']*)["\\'][^>]*>', 'i');
-  const match = html.match(regex);
-  return match ? match[1] : '';
+  const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+  for (let i = 0; i < metaTags.length; i++) {
+    const tag = metaTags[i];
+    const lowerTag = tag.toLowerCase();
+    const attributeName = attribute.toLowerCase() + '=';
+    let attributeIndex = lowerTag.indexOf(attributeName);
+    if (attributeIndex === -1) continue;
+
+    let cursor = attributeIndex + attributeName.length;
+    while (cursor < tag.length && /\s/.test(tag[cursor])) cursor++;
+    const quote = tag[cursor];
+    if (quote !== '"' && quote !== "'") continue;
+
+    const attributeEnd = tag.indexOf(quote, cursor + 1);
+    if (attributeEnd === -1 || tag.slice(cursor + 1, attributeEnd) !== value) continue;
+
+    const contentIndex = lowerTag.indexOf('content=', attributeEnd);
+    if (contentIndex === -1) continue;
+
+    cursor = contentIndex + 'content='.length;
+    while (cursor < tag.length && /\s/.test(tag[cursor])) cursor++;
+    const contentQuote = tag[cursor];
+    if (contentQuote !== '"' && contentQuote !== "'") continue;
+
+    const contentEnd = tag.indexOf(contentQuote, cursor + 1);
+    if (contentEnd !== -1) return tag.slice(cursor + 1, contentEnd);
+  }
+  return '';
 }
