@@ -8,11 +8,16 @@ const MAX_GUEST_LENGTH = 60;
 const FIXED_PREVIEW_TITLE = 'Thiệp Mời Dự Tiệc Cưới - Kim Tuyền & Phùng Hiếu';
 const FIXED_PREVIEW_DESCRIPTION_PREFIX = 'Trân trọng kính mời ';
 const FIXED_PREVIEW_DESCRIPTION_SUFFIX = ' tới dự bữa tiệc chung vui cùng gia đình nhà gái ngày 16 tháng 1 năm 2027';
+const OG_IMAGE_URL = 'https://thiep-moi-du-tiec-cuoi.github.io/assets/og-v2.jpg';
+const DEPLOY_CHECK_TIMEOUT_MS = 220000;
+const DEPLOY_CHECK_INTERVAL_MS = 8000;
+const MAX_DEPLOY_CHECK_REQUESTS = 180;
 
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Tạo link')
     .addItem('Tạo link và tin nhắn mời', 'createGuestLinks')
+    .addItem('Kiểm tra lại link', 'recheckGuestLinks')
     .addToUi();
 }
 
@@ -104,7 +109,23 @@ function createGuestLinks() {
     const errorCount = results.filter(function(row) { return row[2].indexOf('Lỗi:') === 0; }).length;
     const updatedCount = results.filter(function(row) { return row[2].indexOf('Đã cập nhật trang khách theo link hiện có.') === 0; }).length;
     const repairedCount = results.filter(function(row) { return row[2].indexOf('Đã sửa lỗi cột B') === 0; }).length;
-    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + updatedCount + ' trang khách đã cập nhật; ' + repairedCount + ' dòng cột B đã sửa; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
+    const statusValues = results.map(function(row, index) {
+      if (index >= input.length) return [''];
+      const name = input[index][0].trim();
+      const url = String(row[0] || '').trim();
+      if (!name) return [input[index][3] || ''];
+      if (row[2].indexOf('Lỗi:') === 0) return [row[2]];
+      if (/^https:\/\/thiep-moi-du-tiec-cuoi\.github\.io\/[^?#]+\/?$/.test(url)) return ['Đang deploy'];
+      return [row[2] || ''];
+    });
+    sheet.getRange(2, 4, rowCount, 1).setNumberFormat('@').setValues(statusValues);
+
+    const deployedCount = results.filter(function(row) {
+      return /^https:\/\/thiep-moi-du-tiec-cuoi\.github\.io\/[^?#]+\/?$/.test(String(row[0] || '').trim());
+    }).length;
+    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + updatedCount + ' trang khách đã cập nhật; ' + repairedCount + ' dòng cột B đã sửa; ' + deployedCount + ' link đang kiểm tra deploy; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
+
+    verifyGuestLinks(sheet, rowCount, 220000);
   } finally {
     lock.releaseLock();
   }
@@ -198,6 +219,9 @@ function personalizeInvitationHtml(sourceHtml, name, slug) {
   });
   html = html.replace(/(<link\s+rel="canonical"\s+href=")[^"]*(">)/i, function(match, prefix, suffix) {
     return prefix + INVITATION_URL + slug + '/' + suffix;
+  });
+  html = html.replace(/(<meta\s+property="og:image"\s+content=")[^"]*(">)/i, function(match, prefix, suffix) {
+    return prefix + OG_IMAGE_URL + suffix;
   });
   return html;
 }
@@ -341,4 +365,89 @@ function recoverGuestPageByName(name, token, slugsInUse) {
     throw new Error('GitHub kiểm tra trang hiện có thất bại (HTTP ' + existing.getResponseCode() + ').');
   }
   return createUniqueGuestPage(name, token, slugsInUse);
+}
+
+function recheckGuestLinks() {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = spreadsheet.getSheetByName(GUEST_SHEET_NAME);
+  if (!sheet) {
+    SpreadsheetApp.getUi().alert('Chưa có tab KhachMoi.');
+    return;
+  }
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    SpreadsheetApp.getUi().alert('Chưa có link khách trong tab KhachMoi.');
+    return;
+  }
+  const lock = LockService.getDocumentLock();
+  lock.waitLock(10000);
+  try {
+    verifyGuestLinks(sheet, lastRow - 1, DEPLOY_CHECK_TIMEOUT_MS);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function verifyGuestLinks(sheet, rowCount, timeoutMs) {
+  if (!rowCount) return;
+  const names = sheet.getRange(2, 1, rowCount, 1).getDisplayValues();
+  const links = sheet.getRange(2, 2, rowCount, 1).getDisplayValues();
+  const statuses = sheet.getRange(2, 4, rowCount, 1).getDisplayValues();
+  const pending = [];
+
+  for (let i = 0; i < rowCount; i++) {
+    const url = String(links[i][0] || '').trim();
+    const status = String(statuses[i][0] || '').trim();
+    if (status === 'Đang deploy' && /^https:\/\/thiep-moi-du-tiec-cuoi\.github\.io\/[^?#]+\/?$/.test(url)) {
+      pending.push({index: i, name: names[i][0].trim(), url: url});
+    }
+  }
+
+  const started = Date.now();
+  let requestCount = 0;
+  while (pending.length && Date.now() - started < timeoutMs && requestCount < MAX_DEPLOY_CHECK_REQUESTS) {
+    for (let i = pending.length - 1; i >= 0 && requestCount < MAX_DEPLOY_CHECK_REQUESTS; i--) {
+      if (Date.now() - started >= timeoutMs) break;
+      const item = pending[i];
+      requestCount++;
+      if (isGuestPageReady(item.url, item.name)) {
+        sheet.getRange(item.index + 2, 4).setNumberFormat('@').setValue('Sẵn sàng gửi');
+        pending.splice(i, 1);
+      }
+    }
+
+    if (pending.length && Date.now() - started < timeoutMs && requestCount < MAX_DEPLOY_CHECK_REQUESTS) {
+      Utilities.sleep(DEPLOY_CHECK_INTERVAL_MS);
+    }
+  }
+}
+
+function isGuestPageReady(url, name) {
+  try {
+    const separator = url.indexOf('?') === -1 ? '?' : '&';
+    const response = UrlFetchApp.fetch(url + separator + 'deploycheck=' + Date.now(), {
+      muteHttpExceptions: true,
+      followRedirects: true,
+      headers: {'Cache-Control': 'no-cache'}
+    });
+    if (response.getResponseCode() !== 200) return false;
+
+    const html = response.getContentText();
+    const fixedTitle = 'Thiệp Mời Dự Tiệc Cưới - Kim Tuyền &amp; Phùng Hiếu';
+    const ogTitle = extractMetaContent(html, 'property', 'og:title');
+    const ogDescription = extractMetaContent(html, 'property', 'og:description');
+    const ogImage = extractMetaContent(html, 'property', 'og:image');
+    const expectedDescription = 'Trân trọng kính mời ' + escapeHtml(name) + ' tới dự bữa tiệc chung vui cùng gia đình nhà gái ngày 16 tháng 1 năm 2027';
+
+    return ogTitle === fixedTitle && ogDescription === expectedDescription && ogImage === OG_IMAGE_URL;
+  } catch (error) {
+    return false;
+  }
+}
+
+function extractMetaContent(html, attribute, value) {
+  const escapedValue = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp('<meta\\s+[^>]*' + attribute + '=["\\']' + escapedValue + '["\\'][^>]*content=["\\']([^"\\']*)["\\'][^>]*>', 'i');
+  const match = html.match(regex);
+  return match ? match[1] : '';
 }
