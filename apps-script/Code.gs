@@ -47,7 +47,6 @@ function createGuestLinks() {
 
     const rowCount = lastRow - 1;
     const input = sheet.getRange(2, 1, rowCount, 4).getDisplayValues();
-    const oldLinkFormulas = sheet.getRange(2, 2, rowCount, 1).getFormulas();
     const slugsInUse = Object.create(null);
     input.forEach(function(row) {
       const slug = slugFromInvitationUrl(row[1]);
@@ -57,10 +56,23 @@ function createGuestLinks() {
     const results = input.map(function(row, index) {
       const name = row[0].trim();
       const previousLink = row[1].trim();
-      if (!name) return [row[1], row[2], row[3], oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
+      if (!name) return [row[1], row[2], row[3]];
       if (!isValidGuestName(name)) {
-        return [row[1], row[2], 'Lỗi: tên không hợp lệ (1–60 ký tự; không bắt đầu bằng = + - @)', oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
+        return [row[1], row[2], 'Lỗi: tên không hợp lệ (1–60 ký tự; không bắt đầu bằng = + - @)'];
       }
+
+      if (previousLink && /^#(?:ERROR|REF|VALUE|NAME|DIV|N\/A|NULL)/i.test(previousLink)) {
+        try {
+          const slug = recoverGuestPageByName(name, token, slugsInUse);
+          slugsInUse[slug] = true;
+          const targetUrl = INVITATION_URL + slug + '/';
+          const message = makeInvitationMessage(name, targetUrl);
+          return [targetUrl, message, 'Đã sửa lỗi cột B và cập nhật trang hiện có.'];
+        } catch (error) {
+          return [row[1], row[2], 'Lỗi: không sửa được trang khách - ' + String(error && error.message || error).slice(0, 250)];
+        }
+      }
+
       if (previousLink) {
         try {
           const targetUrl = normalizeInvitationUrl(previousLink);
@@ -68,11 +80,10 @@ function createGuestLinks() {
           if (!slug) throw new Error('Không xác định được slug trang từ link cũ.');
           updateGuestPage(name, slug, token);
           const publicTargetUrl = INVITATION_URL + slug + '/';
-          const shortLink = compactInvitationUrl(publicTargetUrl);
-          const message = makeInvitationMessage(name, shortLink);
-          return [shortLink, message, 'Đã cập nhật trang khách theo link hiện có.', makeHyperlinkFormula(publicTargetUrl, shortLink)];
+          const message = makeInvitationMessage(name, publicTargetUrl);
+          return [publicTargetUrl, message, 'Đã cập nhật trang khách theo link hiện có.'];
         } catch (error) {
-          return [row[1], row[2], 'Lỗi: link cũ không hợp lệ - ' + String(error && error.message || error).slice(0, 200), oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
+          return [row[1], row[2], 'Lỗi: link cũ không hợp lệ - ' + String(error && error.message || error).slice(0, 200)];
         }
       }
 
@@ -80,21 +91,20 @@ function createGuestLinks() {
         const slug = createUniqueGuestPage(name, token, slugsInUse);
         slugsInUse[slug] = true;
         const targetUrl = INVITATION_URL + slug + '/';
-        const shortLink = compactInvitationUrl(targetUrl);
-        const message = makeInvitationMessage(name, shortLink);
-        return [shortLink, message, 'Đã tạo trang mời.', makeHyperlinkFormula(targetUrl, shortLink)];
+        const message = makeInvitationMessage(name, targetUrl);
+        return [targetUrl, message, 'Đã tạo trang mời.'];
       } catch (error) {
-        return [row[1], row[2], 'Lỗi: ' + String(error && error.message || error).slice(0, 250), oldLinkFormulas[index][0] || makeLiteralFormula(row[1])];
+        return [row[1], row[2], 'Lỗi: ' + String(error && error.message || error).slice(0, 250)];
       }
     });
 
-    const linkFormulas = results.map(function(row) { return [row[3] || '']; });
-    sheet.getRange(2, 2, rowCount, 1).setFormulas(linkFormulas);
+    sheet.getRange(2, 2, rowCount, 1).setNumberFormat('@').setValues(results.map(function(row) { return [row[0]]; }));
     sheet.getRange(2, 3, rowCount, 2).setNumberFormat('@').setValues(results.map(function(row) { return [row[1], row[2]]; }));
     const successCount = results.filter(function(row) { return row[2].indexOf('Đã tạo trang') === 0; }).length;
     const errorCount = results.filter(function(row) { return row[2].indexOf('Lỗi:') === 0; }).length;
     const updatedCount = results.filter(function(row) { return row[2].indexOf('Đã cập nhật trang khách theo link hiện có.') === 0; }).length;
-    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + updatedCount + ' trang khách đã cập nhật; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
+    const repairedCount = results.filter(function(row) { return row[2].indexOf('Đã sửa lỗi cột B') === 0; }).length;
+    SpreadsheetApp.getUi().alert('Hoàn tất: ' + successCount + ' trang mới; ' + updatedCount + ' trang khách đã cập nhật; ' + repairedCount + ' dòng cột B đã sửa; ' + errorCount + ' lỗi. Xem trạng thái ở cột D.');
   } finally {
     lock.releaseLock();
   }
@@ -249,24 +259,12 @@ function normalizeInvitationUrl(value) {
   }
   let path = parsed[2] || '/';
   path = path.replace(/\/{2,}/g, '/');
-  if (!/^[a-zA-Z0-9._~!$&'()*+,;=:@%\/-]*$/.test(path)) throw new Error('Đường dẫn link cũ không hợp lệ.');
+  if (!/^[aA-zZ0-9._~!$&'()*+,;=:@%\/-]*$/.test(path)) throw new Error('Đường dẫn link cũ không hợp lệ.');
   return 'https://' + host + (path.replace(/\/$/, '') || '/') + (path === '/' ? '' : '/') + (text.match(/\?[^#]*/)?.[0] || '') + (text.match(/#.*$/)?.[0] || '');
 }
 
-function compactInvitationUrl(url) {
-  return String(url).replace(/^https:\/\//i, '').replace(/\/(?=([?#]|$))/g, '');
-}
-
-function makeHyperlinkFormula(targetUrl, displayText) {
-  return '=HYPERLINK("' + targetUrl.replace(/"/g, '""') + '","' + displayText.replace(/"/g, '""') + '")';
-}
-
-function makeLiteralFormula(value) {
-  return value ? '="' + String(value).replace(/"/g, '""') + '"' : '';
-}
-
-function makeInvitationMessage(name, shortLink) {
-  return 'Thân mời ' + name + ' đến chung vui lễ đám hỏi và vu quy của Kim Tuyền & Phùng Hiếu lúc 10:00, Thứ Bảy ngày 16/01/2027. Xem thiệp và xác nhận tham dự: ' + shortLink;
+function makeInvitationMessage(name, invitationUrl) {
+  return 'Thân mời ' + name + ' đến chung vui lễ đám hỏi và vu quy của Kim Tuyền & Phùng Hiếu lúc 10:00, Thứ Bảy ngày 16/01/2027. Xem thiệp và xác nhận tham dự: ' + invitationUrl;
 }
 
 function isValidGuestName(name) {
@@ -329,4 +327,18 @@ function jsonResponse(data) {
   return ContentService
     .createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function recoverGuestPageByName(name, token, slugsInUse) {
+  const baseSlug = slugifyGuestName(name) || 'khach-moi';
+  const path = baseSlug + '/index.html';
+  const existing = githubContentsRequest('get', path, token);
+  if (existing.getResponseCode() === 200) {
+    updateGuestPage(name, baseSlug, token, existing);
+    return baseSlug;
+  }
+  if (existing.getResponseCode() !== 404) {
+    throw new Error('GitHub kiểm tra trang hiện có thất bại (HTTP ' + existing.getResponseCode() + ').');
+  }
+  return createUniqueGuestPage(name, token, slugsInUse);
 }
