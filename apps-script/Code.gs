@@ -259,7 +259,7 @@ function normalizeInvitationUrl(value) {
   }
   let path = parsed[2] || '/';
   path = path.replace(/\/{2,}/g, '/');
-  if (!/^[aA-zZ0-9._~!$&'()*+,;=:@%\/-]*$/.test(path)) throw new Error('Đường dẫn link cũ không hợp lệ.');
+  if (!/^[a-zA-Z0-9._~!$&'()*+,;=:@%\/-]*$/.test(path)) throw new Error('Đường dẫn link cũ không hợp lệ.');
   return 'https://' + host + (path.replace(/\/$/, '') || '/') + (path === '/' ? '' : '/') + (text.match(/\?[^#]*/)?.[0] || '') + (text.match(/#.*$/)?.[0] || '');
 }
 
