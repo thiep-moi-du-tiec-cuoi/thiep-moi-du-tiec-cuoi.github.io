@@ -6,11 +6,9 @@ Thiệp mời tĩnh viết bằng HTML, CSS và JavaScript thuần.
 
 Mở `index.html` bằng Live Server trong VS Code hoặc phục vụ thư mục này bằng một web server tĩnh.
 
-## Cá nhân hóa khách mời
+## Link gửi khách
 
-Apps Script tạo trang riêng cho từng khách bằng GitHub Contents API, dạng `https://thiep-moi-du-tiec-cuoi.github.io/<slug>/`. Trang lưu cố định tại `<slug>/index.html`; trang mới có tên đã escape an toàn, Open Graph riêng và `<base href="/">` để tải CSS, JavaScript, nhạc và ảnh từ gốc website. Tên khách hiển thị trên bìa, điền sẵn vào RSVP và sổ lưu bút.
-
-Trong tab `KhachMoi`, nhập tên ở cột A rồi chọn **Tạo link → Tạo link và tin nhắn mời**. Script ghi link, tin nhắn và trạng thái vào cột B–D. Slug dùng chữ Latin không dấu; tên trùng được thêm `-2`, `-3`. Đặt fine-grained token vào **Apps Script → Project Settings → Script Properties** với tên `GITHUB_TOKEN`; token chỉ cần quyền **Contents: Read and write** trên repository Pages.
+Dùng chung một link cho mọi khách: https://thiep-moi-du-tiec-cuoi.github.io/. Khách tự nhập tên khi xác nhận tham dự; bìa hiển thị “Thân mời Quý khách”.
 
 ## Cấu hình
 

@@ -222,7 +222,7 @@ $('#wishForm').onsubmit = async e => {
 };
 
 // Xác nhận tham dự
-$('#rsvpBtn').onclick = () => { $('#rName').value ||= guest || ''; $('#rMsg').textContent = ''; $('#rsvp').showModal(); };
+$('#rsvpBtn').onclick = () => { $('#rName').value = ''; $('#rCount').value = '1'; $('#rMsg').textContent = ''; $('#rsvp').showModal(); };
 $('#rClose').onclick = () => $('#rsvp').close();
 $('#rsvpForm').onsubmit = async e => {
   e.preventDefault();

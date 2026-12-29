@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thiệp mời đám hỏi Kim Tuyền &amp; Phùng Hiếu</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="Thiệp mời đám hỏi &amp; vu quy Kim Tuyền và Phùng Hiếu">
-<meta property="og:description" content="Trân trọng kính mời bạn đến chung vui lễ đám hỏi và vu quy ngày 16 tháng 01 năm 2027.">
+<meta property="og:title" content="Thiệp mời lễ đám hỏi | Kim Tuyền &amp; Phùng Hiếu">
+<meta property="og:description" content="Thân mời Quý khách · Thứ Bảy 16/01/2027">
 <meta property="og:url" content="https://thiep-moi-du-tiec-cuoi.github.io/">
 <meta property="og:image" content="https://thiep-moi-du-tiec-cuoi.github.io/assets/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -27,7 +27,7 @@
     <p class="script">Kim Tuyền &amp; Phùng Hiếu</p>
     <p>16 tháng 1, 2027</p>
     <p>Thân mời</p>
-    <p class="guest">Bạn + người thương</p>
+    <p class="guest">Quý khách</p>
     <button id="open">Mở thiệp</button>
   </div>
 </div>
@@ -37,9 +37,10 @@
 <dialog id="rsvp">
   <form id="rsvpForm">
     <h2>Xác nhận tham dự</h2>
-    <input id="rName" placeholder="Tên của bạn" required maxlength="60">
+    <input id="rName" placeholder="Tên của bạn" autocomplete="name" required maxlength="60">
     <select id="rAttend"><option value="yes">Tôi sẽ đến chung vui</option><option value="no">Rất tiếc, tôi không thể đến</option></select>
-    <input id="rCount" type="number" min="1" max="10" value="1" aria-label="Số người tham dự">
+    <label class="rsvp-count-label" for="rCount">Số người tham dự</label>
+    <input id="rCount" type="number" min="1" max="10" value="1" required aria-label="Số người tham dự">
     <p id="rMsg" role="status"></p>
     <button type="submit">Gửi xác nhận</button> <button type="button" id="rClose">Đóng</button>
   </form>
