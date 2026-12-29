@@ -306,8 +306,6 @@ function doPost(e) {
     if (!raw || raw.length > 4096) return jsonResponse({ok: false, error: 'invalid_request'});
 
     const data = JSON.parse(raw);
-    if (data.action === 'guestbook_add') return addGuestbookEntry(data);
-
     const name = validateText(data.name, MAX_NAME_LENGTH, 'name');
     const guest = validateText(data.guest || '', MAX_GUEST_LENGTH, 'guest', true);
     const attend = data.attend;
@@ -333,67 +331,10 @@ function doPost(e) {
     return jsonResponse({ok: true});
   } catch (error) {
     const message = error && error.message;
-    const knownErrors = ['invalid_request', 'invalid_json', 'invalid_name', 'invalid_guest', 'invalid_attendance', 'invalid_count', 'spreadsheet_not_found', 'invalid_guestbook_name', 'invalid_guestbook_message'];
+    const knownErrors = ['invalid_request', 'invalid_json', 'invalid_name', 'invalid_guest', 'invalid_attendance', 'invalid_count', 'spreadsheet_not_found'];
     return jsonResponse({ok: false, error: knownErrors.indexOf(message) !== -1 ? message : 'request_failed'});
   } finally {
     if (lock && lock.hasLock()) lock.releaseLock();
-  }
-}
-
-function doGet(e) {
-  const action = e && e.parameter && e.parameter.action;
-  if (action !== 'guestbook_list') return jsonResponse({ok: false, error: 'invalid_action'});
-
-  const entries = readGuestbookEntries();
-  const callback = String(e.parameter.callback || '');
-  if (callback) {
-    if (!/^guestbookCallback_[0-9]+_[0-9]+$/.test(callback)) {
-      return ContentService.createTextOutput('/* invalid callback */').setMimeType(ContentService.MimeType.JAVASCRIPT);
-    }
-    return ContentService
-      .createTextOutput(callback + '(' + JSON.stringify({ok: true, entries: entries}) + ');')
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return jsonResponse({ok: true, entries: entries});
-}
-
-function readGuestbookEntries() {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = spreadsheet.getSheetByName('SoLuuBut');
-  if (!sheet || sheet.getLastRow() < 2) return [];
-
-  const firstRow = Math.max(2, sheet.getLastRow() - 99);
-  const rows = sheet.getRange(firstRow, 1, sheet.getLastRow() - firstRow + 1, 3).getValues();
-  return rows.reverse().map(function(row) {
-    return {
-      time: row[0] instanceof Date ? Utilities.formatDate(row[0], Session.getScriptTimeZone(), 'HH:mm dd/MM/yyyy') : '',
-      name: String(row[1] || ''),
-      message: String(row[2] || '')
-    };
-  });
-}
-
-function addGuestbookEntry(data) {
-  const name = validateText(data.name, 60, 'guestbook_name');
-  const rawMessage = typeof data.message === 'string' ? data.message.trim() : '';
-  if (!rawMessage || rawMessage.length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(rawMessage)) {
-    throw new Error('invalid_guestbook_message');
-  }
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    if (!spreadsheet) throw new Error('spreadsheet_not_found');
-    const sheet = spreadsheet.getSheetByName('SoLuuBut') || spreadsheet.insertSheet('SoLuuBut');
-    if (sheet.getLastRow() === 0) {
-      sheet.getRange(1, 1, 1, 3).setValues([['Thời gian', 'Người ghi', 'Lời chúc']]);
-    }
-    sheet.getRange('B:C').setNumberFormat('@');
-    sheet.appendRow([new Date(), name, rawMessage]);
-    return jsonResponse({ok: true});
-  } finally {
-    lock.releaseLock();
   }
 }
 

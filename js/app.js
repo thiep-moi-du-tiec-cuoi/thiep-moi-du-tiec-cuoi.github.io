@@ -108,6 +108,13 @@ const slides = CONFIG.photos.map((src, i) => {
   img.onerror = () => img.remove();
   f.append(img); $('#album').append(f); return f;
 });
+const albumDots = $('#albumDots');
+const dots = slides.map((slide, i) => {
+  const dot = el('button', {type:'button', className:'album-dot', 'aria-label':`Xem ảnh ${i + 1}`, 'aria-pressed':'false'});
+  dot.onclick = () => go(i);
+  albumDots.append(dot);
+  return dot;
+});
 const viewer = $('#photoViewer'), viewerImage = $('#viewerImage');
 function showPhoto(i) {
   cur = (i + slides.length) % slides.length;
@@ -127,6 +134,11 @@ function go(i) {
     f.style.transform = `translateX(${d*90}px) scale(${1-Math.abs(d)*.14}) rotateY(${-d*22}deg)`;
     f.style.zIndex = 10 - Math.abs(d);
     f.style.opacity = Math.abs(d) > 2 ? 0 : 1 - Math.abs(d)*.25;
+  });
+  dots.forEach((dot, index) => {
+    const active = index === cur;
+    dot.classList.toggle('active', active);
+    dot.setAttribute('aria-pressed', String(active));
   });
   clearInterval(timer); timer = setInterval(() => go(cur+1), 4000);
 }
