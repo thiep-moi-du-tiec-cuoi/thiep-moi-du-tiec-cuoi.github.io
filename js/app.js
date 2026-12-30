@@ -11,11 +11,13 @@ let wheelResetTimer = 0;
 
 function setActivePage(page) {
   if (!page) return;
+  const pageChanged = activePage !== page;
   activePage = page;
   pages.forEach(item => item.classList.toggle('is-active', item === page));
   sectionNavButtons.forEach(button => {
     button.classList.toggle('active', button.dataset.target === page.id);
   });
+  if (pageChanged) sparkleOnPageChange(page);
 }
 
 function updateActivePage(entries) {
@@ -164,6 +166,9 @@ const motes = Array.from({length:30}, (_, index) => ({
   speed: 0.0007 + ((index * 11) % 9) / 10000,
   phase: index * 2.13
 }));
+const pageSparkles = [];
+const pageSparkleDuration = 1200;
+let motesBurstStarted = 0;
 let atmosphereFrame = 0;
 let atmosphereLastPaint = 0;
 const atmosphereSectionsVisible = new Set();
@@ -178,6 +183,11 @@ function resizeAtmosphere() {
 }
 function drawAtmosphere(time, staticFrame = false) {
   const width = innerWidth, height = innerHeight;
+  const drawTime = staticFrame ? performance.now() : time;
+  const burstProgress = motesBurstStarted
+    ? Math.max(0, Math.min(1, (drawTime - motesBurstStarted) / pageSparkleDuration))
+    : 1;
+  const burstScale = motesBurstStarted ? 1 + 0.4 * (1 - burstProgress) : 1;
   atmosphereContext.clearRect(0, 0, width, height);
   glows.forEach(glow => {
     const drift = staticFrame ? 0 : Math.sin(time / 18000 + glow.phase);
@@ -197,26 +207,102 @@ function drawAtmosphere(time, staticFrame = false) {
     const y = ((mote.y - rise + 1) % 1) * height;
     const twinkle = staticFrame ? 0.72 : 0.48 + (Math.sin(time / 850 + mote.phase) + 1) * 0.26;
     const x = mote.x * width + Math.sin(time / 4300 + mote.phase) * 7;
-    const gradient = atmosphereContext.createRadialGradient(x, y, 0, x, y, mote.radius * 3);
-    gradient.addColorStop(0, `rgba(231,207,165,${twinkle})`);
+    const brightness = Math.min(1, twinkle * burstScale);
+    const radius = mote.radius * burstScale;
+    const gradient = atmosphereContext.createRadialGradient(x, y, 0, x, y, radius * 3);
+    gradient.addColorStop(0, `rgba(231,207,165,${brightness})`);
     gradient.addColorStop(1, 'rgba(214,185,138,0)');
     atmosphereContext.fillStyle = gradient;
     atmosphereContext.beginPath();
-    atmosphereContext.arc(x, y, mote.radius * 3, 0, Math.PI * 2);
+    atmosphereContext.arc(x, y, radius * 3, 0, Math.PI * 2);
     atmosphereContext.fill();
-    atmosphereContext.fillStyle = `rgba(231,207,165,${twinkle})`;
+    atmosphereContext.fillStyle = `rgba(231,207,165,${brightness})`;
     atmosphereContext.beginPath();
-    atmosphereContext.arc(x, y, mote.radius, 0, Math.PI * 2);
+    atmosphereContext.arc(x, y, radius, 0, Math.PI * 2);
     atmosphereContext.fill();
   });
+  for (let index = pageSparkles.length - 1; index >= 0; index--) {
+    const star = pageSparkles[index];
+    const progress = (drawTime - star.startAt) / star.duration;
+    if (progress >= 1) {
+      pageSparkles.splice(index, 1);
+      continue;
+    }
+    if (progress < 0) continue;
+    const pulse = Math.sin(progress * Math.PI);
+    const radius = star.size * (0.65 + pulse * 0.55);
+    atmosphereContext.save();
+    atmosphereContext.translate(star.x, star.y);
+    atmosphereContext.globalAlpha = pulse * 0.48;
+    atmosphereContext.fillStyle = '#E7CFA5';
+    atmosphereContext.shadowColor = 'rgba(231,207,165,.55)';
+    atmosphereContext.shadowBlur = 5;
+    atmosphereContext.beginPath();
+    for (let point = 0; point < 8; point++) {
+      const angle = -Math.PI / 2 + point * Math.PI / 4;
+      const pointRadius = point % 2 === 0 ? radius : radius * 0.16;
+      const x = Math.cos(angle) * pointRadius;
+      const y = Math.sin(angle) * pointRadius;
+      if (point === 0) atmosphereContext.moveTo(x, y);
+      else atmosphereContext.lineTo(x, y);
+    }
+    atmosphereContext.closePath();
+    atmosphereContext.fill();
+    atmosphereContext.restore();
+  }
+  if (motesBurstStarted && drawTime - motesBurstStarted >= pageSparkleDuration) {
+    motesBurstStarted = 0;
+  }
+}
+function hasPageSparkleEffect(time = performance.now()) {
+  return pageSparkles.length > 0 ||
+    (motesBurstStarted > 0 && time - motesBurstStarted < pageSparkleDuration);
+}
+function sparkleOnPageChange(page) {
+  pageSparkles.length = 0;
+  const started = performance.now();
+  motesBurstStarted = started;
+  const heading = page.querySelector('h1, h2');
+  if (heading) {
+    const rect = heading.getBoundingClientRect();
+    const count = innerWidth <= 600 ? 12 : 20;
+    const aboveCount = Math.ceil(count / 2);
+    for (let index = 0; index < count; index++) {
+      const isAbove = index < aboveCount;
+      const onRight = index % 2 === 0;
+      const x = isAbove
+        ? rect.left + Math.random() * rect.width
+        : onRight
+          ? rect.right + 8 + Math.random() * 34
+          : rect.left - 8 - Math.random() * 34;
+      const y = isAbove
+        ? rect.top - 8 - Math.random() * 28
+        : rect.top + Math.random() * rect.height;
+      pageSparkles.push({
+        x:Math.max(5, Math.min(innerWidth - 5, x)),
+        y:Math.max(5, Math.min(innerHeight - 5, y)),
+        size:2.5 + Math.random() * 1.8,
+        startAt:started + Math.random() * 400,
+        duration:700
+      });
+    }
+  }
+  if (!document.hidden && document.body.classList.contains('hero-atmosphere-active') && !atmosphereFrame) {
+    atmosphereFrame = requestAnimationFrame(animateAtmosphere);
+  }
 }
 function animateAtmosphere(time) {
-  if (reducedMotion.matches || document.hidden || !document.body.classList.contains('hero-atmosphere-active')) {
+  if (document.hidden || !document.body.classList.contains('hero-atmosphere-active')) {
     atmosphereFrame = 0;
     return;
   }
+  if (reducedMotion.matches && !hasPageSparkleEffect(time)) {
+    atmosphereFrame = 0;
+    drawAtmosphere(time, true);
+    return;
+  }
   if (time - atmosphereLastPaint >= 33) {
-    drawAtmosphere(time);
+    drawAtmosphere(time, reducedMotion.matches);
     atmosphereLastPaint = time;
   }
   atmosphereFrame = requestAnimationFrame(animateAtmosphere);
@@ -234,10 +320,10 @@ function updateAtmosphereVisibility(entries) {
   } else {
     startGlitter();
   }
-  if (isVisible && !reducedMotion.matches && !document.hidden && !atmosphereFrame) {
+  if (isVisible && !document.hidden && (!reducedMotion.matches || hasPageSparkleEffect()) && !atmosphereFrame) {
     atmosphereFrame = requestAnimationFrame(animateAtmosphere);
   }
-  if (isVisible && reducedMotion.matches) drawAtmosphere(0, true);
+  if (isVisible && reducedMotion.matches && !hasPageSparkleEffect()) drawAtmosphere(0, true);
 }
 const atmosphereObserver = new IntersectionObserver(updateAtmosphereVisibility, {threshold:0.18});
 atmosphereObserver.observe($('#hero'));
@@ -248,11 +334,11 @@ atmosphereObserver.observe($('#rsvp'));
 atmosphereObserver.observe($('#thanks'));
 addEventListener('resize', resizeAtmosphere, {passive:true});
 reducedMotion.addEventListener?.('change', () => {
-  if (reducedMotion.matches) {
+  if (reducedMotion.matches && !hasPageSparkleEffect()) {
     cancelAnimationFrame(atmosphereFrame);
     atmosphereFrame = 0;
     drawAtmosphere(0, true);
-  } else if (document.body.classList.contains('hero-atmosphere-active')) {
+  } else if (!document.hidden && document.body.classList.contains('hero-atmosphere-active') && !atmosphereFrame) {
     atmosphereFrame = requestAnimationFrame(animateAtmosphere);
   }
 });
@@ -292,7 +378,8 @@ document.addEventListener('visibilitychange', () => {
   } else {
     startGlitter();
     resumeMusicFromBackground();
-    if (document.body.classList.contains('hero-atmosphere-active') && !reducedMotion.matches && !atmosphereFrame) {
+    if (document.body.classList.contains('hero-atmosphere-active') &&
+        (!reducedMotion.matches || hasPageSparkleEffect()) && !atmosphereFrame) {
       atmosphereFrame = requestAnimationFrame(animateAtmosphere);
     }
   }
