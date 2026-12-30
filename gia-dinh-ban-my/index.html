@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<base href="/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Trân trọng kính mời Gia đình bạn My tới dự bữa tiệc chung vui cùng gia đình nhà gái ngày 16 tháng 1 năm 2027">
+<title>Thiệp Mời Dự Tiệc Cưới - Kim Tuyền &amp; Phùng Hiếu</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Thiệp Mời Dự Tiệc Cưới - Kim Tuyền &amp; Phùng Hiếu">
+<meta property="og:description" content="Trân trọng kính mời Gia đình bạn My tới dự bữa tiệc chung vui cùng gia đình nhà gái ngày 16 tháng 1 năm 2027">
+<meta property="og:url" content="https://thiep-moi-du-tiec-cuoi.github.io/gia-dinh-ban-my/">
+<meta property="og:image" content="https://thiep-moi-du-tiec-cuoi.github.io/assets/og-v2.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ảnh cưới Kim Tuyền và Phùng Hiếu">
+<link rel="canonical" href="https://thiep-moi-du-tiec-cuoi.github.io/gia-dinh-ban-my/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css?family=Cormorant+Garamond:400,500,600|Great+Vibes:400|Lora:400,500,600&subset=vietnamese&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261229-inner-names-photo">
+<meta name="invited-guest" content="Gia đình bạn My">
+</head>
+<body class="locked">
+<div id="cover">
+  <div class="card">
+    <div class="seal">囍</div>
+    <p class="script cover-names" aria-label="Kim Tuyền và Phùng Hiếu"><span>Kim Tuyền</span><span>&amp;</span><span>Phùng Hiếu</span></p>
+    <p>16 tháng 1, 2027</p>
+    <p>Thân mời</p>
+    <p class="guest">Quý khách</p>
+    <button id="open">Mở thiệp</button>
+  </div>
+</div>
+<audio id="music" src="assets/music.mp3" loop preload="none"></audio>
+<button id="musicBtn" aria-label="Bật hoặc tắt nhạc" aria-pressed="false" disabled>♪</button>
+
+<dialog id="rsvp">
+  <form id="rsvpForm">
+    <h2>Xác nhận tham dự</h2>
+    <input id="rName" placeholder="Tên của bạn" autocomplete="name" required maxlength="60">
+    <select id="rAttend"><option value="yes">Tôi sẽ đến chung vui</option><option value="no">Rất tiếc, tôi không thể đến</option></select>
+    <label class="rsvp-count-label" for="rCount">Số người tham dự</label>
+    <input id="rCount" type="number" min="1" max="10" value="1" required aria-label="Số người tham dự">
+    <p id="rMsg" role="status"></p>
+    <button type="submit">Gửi xác nhận</button> <button type="button" id="rClose">Đóng</button>
+  </form>
+</dialog>
+
+<main>
+  <section class="photo-cover" aria-label="Ảnh bìa thiệp mời">
+    <img id="coverPhoto" alt="Ảnh bìa thiệp mời Kim Tuyền và Phùng Hiếu" loading="eager" fetchpriority="high" decoding="async">
+  </section>
+  <section class="hero">
+    <div class="seal">囍</div>
+    <h1>Kim Tuyền<span>&amp;</span>Phùng Hiếu</h1>
+  </section>
+
+  <section>
+    <h2>Thông tin lễ đám hỏi</h2>
+    <div class="two">
+      <div><h3>Nhà gái</h3><p>Ông Bà<br>Lâm Tấn Mãi<br>Đinh Thị Trúc Nguyên</p><small>Ấp Bình Tân, xã Mỹ Hiệp, tỉnh Đồng Tháp</small></div>
+      <div><h3>Nhà trai</h3><p>Ông Bà<br>Nguyễn Phùng Quang<br>Nguyễn Thị Liên</p><small>Thôn 3, xã Ea Ktur, tỉnh Đắk Lắk</small></div>
+    </div>
+    <p>Trân trọng báo tin lễ đám hỏi của con chúng tôi</p>
+    <p class="script big">Lâm Thị Kim Tuyền</p><small>Trưởng nữ</small>
+    <p class="script">&amp;</p>
+    <p class="script big">Nguyễn Phùng Hiếu</p><small>Út nam</small>
+  </section>
+
+  <section>
+    <h2>Thông tin tiệc cưới</h2>
+    <div class="event-details">
+      <h3>Tiệc cưới sẽ diễn ra:</h3>
+      <p class="event-time">09:00</p>
+      <p class="event-date"><span>Thứ Bảy</span><b>16</b><span>Tháng 01</span></p>
+      <p class="event-year">2027</p>
+      <p class="event-lunar">(Tức ngày 9 tháng 12 năm Bính Ngọ)</p>
+    </div>
+    <div id="countdown"></div>
+    <div class="calendar-card">
+      <p class="calendar-title">Tháng 01 / 2027</p>
+      <div id="calendar"></div>
+    </div>
+    <button id="rsvpBtn">Xác nhận tham dự</button>
+  </section>
+
+  <section>
+    <h2>Album ảnh</h2>
+    <div id="album" aria-label="Album ảnh cưới">
+      <button id="prev" class="album-arrow album-arrow-prev" type="button" aria-label="Ảnh trước">‹</button>
+      <button id="next" class="album-arrow album-arrow-next" type="button" aria-label="Ảnh tiếp theo">›</button>
+    </div>
+    <div id="albumDots" class="album-dots" role="group" aria-label="Chọn ảnh trong album"></div>
+  </section>
+
+  <section>
+    <h2>Địa điểm</h2>
+    <div id="places"></div>
+  </section>
+
+  <section>
+    <h2>Chương trình tiệc mừng</h2>
+    <ol id="timeline"></ol>
+  </section>
+
+  <p style="padding:40px 24px">Gia đình chân thành cảm ơn quý khách đã chung vui.</p>
+</main>
+<dialog id="photoViewer" aria-label="Xem ảnh toàn màn hình">
+  <button id="photoClose" class="viewer-close" aria-label="Đóng ảnh">×</button>
+  <button id="photoPrev" class="viewer-control viewer-prev" aria-label="Ảnh trước">‹</button>
+  <figure>
+    <img id="viewerImage" alt="">
+    <figcaption id="viewerCaption"></figcaption>
+  </figure>
+  <button id="photoNext" class="viewer-control viewer-next" aria-label="Ảnh tiếp theo">›</button>
+</dialog>
+<script src="js/config.js?v=20261230-event-time"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
