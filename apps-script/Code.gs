@@ -288,7 +288,7 @@ function normalizeInvitationUrl(value) {
 }
 
 function makeInvitationMessage(name, invitationUrl) {
-  return 'Thân mời ' + name + ' đến chung vui lễ đám hỏi và vu quy của Kim Tuyền & Phùng Hiếu lúc 10:00, Thứ Bảy ngày 16/01/2027. Xem thiệp và xác nhận tham dự: ' + invitationUrl;
+  return 'Thân mời ' + name + ' đến chung vui lễ đám hỏi của Kim Tuyền & Phùng Hiếu lúc 09:00, Thứ Bảy ngày 16/01/2027. Xem thiệp và xác nhận tham dự: ' + invitationUrl;
 }
 
 function isValidGuestName(name) {

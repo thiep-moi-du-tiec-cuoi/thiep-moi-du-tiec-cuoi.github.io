@@ -1,4 +1,4 @@
-# Thiệp đám hỏi & vu quy bên nhà gái
+# Thiệp đám hỏi bên nhà gái
 
 Thiệp mời tĩnh viết bằng HTML, CSS và JavaScript thuần.
 
