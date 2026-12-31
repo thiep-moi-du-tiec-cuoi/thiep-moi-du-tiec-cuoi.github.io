@@ -557,13 +557,6 @@ h3 { font-family: var(--title-font); }
   background: rgba(244,237,225,.025);
   backdrop-filter: blur(4px);
 }
-.calendar-note {
-  margin: 5px 0 8px;
-  color: var(--gold);
-  font-family: var(--title-font);
-  font-size: var(--fs-body);
-  font-style: normal;
-}
 .hero-calendar #calendar span { min-height: 28px; display:grid; place-items:center; }
 .hero-calendar .calendar-title {
   margin: 0;
@@ -607,17 +600,16 @@ h3 { font-family: var(--title-font); }
   background: rgba(229,188,120,.72);
 }
 .ceremony-divider {
+  position: relative;
   display: block;
-  grid-column: 2;
-  grid-row: 1;
-  width: 1px;
-  height: 92%;
+  width: min(120px, 40vw);
+  height: 1px;
   margin: auto;
-  background: linear-gradient(transparent, var(--gold), transparent);
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
 #ceremony.ceremony-theme {
-  gap: 24px;
-  padding: 24px clamp(20px, 7vw, 96px);
+  gap: 10px;
+  padding: 12px clamp(20px, 7vw, 96px);
   background: transparent;
 }
 main section.ceremony-theme::before,
@@ -633,15 +625,22 @@ main section.ceremony-theme::after { display: none; }
   line-height: 1.3;
 }
 #ceremony .two {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 10px;
   margin: 0 auto;
   max-width: 760px;
-  grid-template-columns: 1fr 1px 1fr;
-  row-gap: 0;
 }
 .family { min-width: 0; }
-#ceremony .family { display: flex; flex-direction: column; gap: 8px; }
+#ceremony .family {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
 #ceremony .family h3 {
   margin: 0;
   font-size: var(--fs-label);
@@ -723,18 +722,11 @@ main section.ceremony-theme::after { display: none; }
   line-height: 1.3;
 }
 .couple-and { margin: 4px 0; color: var(--gold); font-family: var(--body-font); font-size: var(--fs-big); }
-.family-bride { grid-column: 1; }
-.family-groom { grid-column: 3; }
-
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: clamp(24px, 6vw, 64px);
   align-items: start;
-}
-#ceremony .two {
-  grid-template-columns: 1fr 1px 1fr;
-  column-gap: clamp(18px, 4vw, 44px);
 }
 .two h3 { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; }
 .two p, .two small { display: block; }
@@ -1265,22 +1257,6 @@ dialog {
 dialog::backdrop { background: rgba(20, 0, 1, .82); }
 dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background: var(--gold); color: var(--deep); }
 
-.glitter-star {
-  position: fixed;
-  z-index: 30;
-  width: var(--size);
-  height: var(--size);
-  pointer-events: none;
-  background: var(--star-color);
-  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-  animation: starFall var(--fall-time) linear forwards;
-}
-@keyframes starFall {
-  from { transform: translate3d(0, -5vh, 0) rotate(0); opacity: 0; }
-  10% { opacity: .8; }
-  to { transform: translate3d(var(--drift), 105vh, 0) rotate(180deg); opacity: 0; }
-}
-
 #photoViewer {
   width: 100vw;
   height: 100svh;
@@ -1323,12 +1299,6 @@ dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background:
   #sectionNav button { width: 6px; height: 6px; }
   #sectionNav button.active { height: 20px; }
   .two { grid-template-columns: 1fr 1fr; gap: 10px; }
-  #ceremony .two { grid-template-columns: 1fr 1px 1fr; column-gap: 10px; }
-  .ceremony-divider { height: 82%; }
-  #ceremony.ceremony-theme { padding: 24px 18px; }
-  #ceremony .family-name { font-size: 16px; }
-  #ceremony .ceremony-couple { grid-template-columns: 1fr; gap: 8px; }
-  #ceremony .couple-and { margin: 0; line-height: 1.3; }
   .two h3 { font-size: var(--fs-label); }
   .two p, .two small { font-size: var(--fs-body); line-height: 1.55; }
   .family strong { font-family: var(--body-font); font-size: var(--fs-body); }
@@ -1400,7 +1370,6 @@ dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background:
   .hero-calendar #calendar { padding-block: 0; }
   .hero-calendar #calendar span { min-height: 24px; }
   .hero-calendar .calendar-title { padding: 4px; line-height: 1.3; }
-  .hero-calendar .calendar-note { margin: 2px 0 4px; line-height: 1.3; }
   .event-hero #calendarBtn.gold-button { margin-top: 0; }
 }
 @media (min-width: 900px) and (max-height: 740px) {
@@ -1494,12 +1463,80 @@ dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background:
   .hero-calendar #calendar { gap: 2px; }
   .hero-calendar #calendar span { min-height: 22px; line-height: 1.3; }
   .hero-calendar .calendar-title { padding: 4px; line-height: 1.3; }
-  .hero-calendar .calendar-note { margin: 2px 0 4px; line-height: 1.3; }
+}
+
+@media (max-width: 767px) {
+  .event-hero {
+    --fs-title: 36px;
+    --fs-big: 30px;
+    --fs-num: 24px;
+    --fs-body: 13px;
+    --fs-label: 11px;
+    justify-content: center;
+    padding: 12px 14px;
+  }
+  .event-hero::before { inset: 8px; }
+  .event-hero .hero-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 6px;
+  }
+  .event-hero .section-kicker { margin: 0; }
+  .event-hero h1 { margin: 0; line-height: 1.3; }
+  .hero-info-grid { gap: 8px; }
+  .hero-time-block, .hero-venue-block {
+    grid-template-rows: auto auto auto;
+    row-gap: 4px;
+  }
+  .event-time-line { gap: 4px; }
+  .venue-name { font-size: 28px; }
+  #countdown.hero-countdown { margin: 0 auto; }
+  #countdown.hero-countdown div { padding: 4px 2px; }
+  #countdown.hero-countdown b { font-size: 24px; }
+  .hero-calendar { margin: 0 auto; }
+  .hero-calendar .calendar-title { padding: 2px; font-size: 13px; line-height: 1.3; }
+  .hero-calendar #calendar { gap: 0; padding: 0; }
+  .hero-calendar #calendar span { min-height: 28px; font-size: 13px; }
+  .hero-calendar #calendar .calendar-empty,
+  .hero-calendar #calendar .calendar-date:not(.week-focus) { display: none; }
+  .hero-calendar #calendar .calendar-date.day {
+    width: 28px;
+    min-height: 28px;
+  }
+  .event-hero .outline-link,
+  .event-hero #calendarBtn {
+    height: 40px;
+    min-height: 40px;
+    padding-block: 6px;
+    font-size: 12px;
+  }
+  .event-hero #calendarBtn.gold-button { margin: 0 auto; }
+
+  #ceremony.ceremony-theme {
+    --fs-title: 36px;
+    --fs-big: 32px;
+    gap: 10px;
+    padding: 12px 18px;
+  }
+  #ceremony .two { gap: 10px; }
+  #ceremony .family strong {
+    font-family: var(--body-font);
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  #ceremony .family-name { font-size: 16px; }
+  #ceremony .family small { font-size: 13px; }
+  #ceremony .ceremony-divider { width: min(120px, 40vw); height: 1px; }
+  #ceremony .ceremony-announcement { font-size: 14px; }
+  #ceremony .ceremony-couple { grid-template-columns: 1fr; gap: 0; }
+  #ceremony .ceremony-person-name { font-size: 32px; }
+  #ceremony .ceremony-person small { font-size: 12px; }
+  #ceremony .couple-and { margin: 0; line-height: 1.3; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js-paging .page > * { transition: none; translate: 0 0; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .glitter-star { display: none; }
 }
