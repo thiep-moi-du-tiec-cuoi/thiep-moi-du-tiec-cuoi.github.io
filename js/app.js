@@ -1,15 +1,36 @@
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
-// Thanh tiến trình và điều hướng chấm cho từng section.
+// Điều hướng từng trang và thanh tiến trình.
 const sectionNavButtons = [...document.querySelectorAll('#sectionNav button')];
 const pages = [...document.querySelectorAll('main > section.page')];
 let activePage = pages[0] || null;
-let pagingUntil = 0;
-let wheelGestureLocked = false;
+let albumVisible = false;
+let pageTransitioning = false;
+let pageTransitionTimer = 0;
+let wheelGestureActive = false;
 let wheelResetTimer = 0;
+let pageTouchStart = null;
+const pageTransitionDuration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
 
-function setActivePage(page) {
+function isEditableTarget(target) {
+  return target instanceof Element &&
+    !!target.closest('input, textarea, select, [contenteditable="true"]');
+}
+
+function pageCanScroll(page, direction) {
+  if (!page) return false;
+  const maxScroll = page.scrollHeight - page.clientHeight;
+  if (maxScroll <= 1) return false;
+  return direction > 0 ? page.scrollTop < maxScroll - 1 : page.scrollTop > 1;
+}
+
+function updateScrollProgress(index = pages.indexOf(activePage)) {
+  const ratio = pages.length > 1 ? index / (pages.length - 1) : 0;
+  $('#scrollProgress span').style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`;
+}
+
+function setActivePage(page, triggerEffects = true) {
   if (!page) return;
   const pageChanged = activePage !== page;
   activePage = page;
@@ -17,136 +38,124 @@ function setActivePage(page) {
   sectionNavButtons.forEach(button => {
     button.classList.toggle('active', button.dataset.target === page.id);
   });
-  if (pageChanged) sparkleOnPageChange(page);
+  albumVisible = page.id === 'album';
+  updateScrollProgress();
+  updateAtmosphereVisibility();
+  if (pageChanged && triggerEffects) {
+    sparkleOnPageChange(page);
+    scheduleAlbumAdvance();
+  }
 }
 
-function updateActivePage(entries) {
-  const visiblePages = entries.filter(entry => entry.isIntersecting);
-  if (!visiblePages.length) return;
-  visiblePages.sort((a, b) => {
-    const center = innerHeight / 2;
-    const aCenter = a.boundingClientRect.top + a.boundingClientRect.height / 2;
-    const bCenter = b.boundingClientRect.top + b.boundingClientRect.height / 2;
-    return Math.abs(aCenter - center) - Math.abs(bCenter - center);
-  });
-  setActivePage(visiblePages[0].target);
-}
+function goToPage(index) {
+  const nextPage = pages[index];
+  if (!nextPage || !activePage || nextPage === activePage ||
+      document.body.classList.contains('locked') || pageTransitioning ||
+      document.querySelector('dialog[open]')) return false;
 
-const pageObserver = new IntersectionObserver(updateActivePage, {
-  rootMargin:'-45% 0px -45% 0px'
-});
-pages.forEach(page => pageObserver.observe(page));
-setActivePage(activePage);
-document.body.classList.add('js-paging');
+  const currentIndex = pages.indexOf(activePage);
+  const direction = index > currentIndex ? 1 : -1;
+  const currentPage = activePage;
+  const exitClass = direction > 0 ? 'is-exiting-forward' : 'is-exiting-back';
+  const enterClass = direction > 0 ? 'is-entering-forward' : 'is-entering-back';
+  pageTransitioning = true;
+  currentPage.classList.add(exitClass);
+  if (albumVisible) {
+    albumVisible = false;
+    scheduleAlbumAdvance();
+  }
 
-function updateScrollProgress() {
-  const scrollable = document.scrollingElement.scrollHeight - innerHeight;
-  const ratio = scrollable > 0 ? scrollY / scrollable : 0;
-  $('#scrollProgress span').style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`;
-}
-addEventListener('scroll', updateScrollProgress, {passive:true});
-function scrollToPage(page) {
-  page?.scrollIntoView({
-    behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    block:'start'
-  });
-}
-function pageOverflow(page, direction) {
-  if (!page) return 0;
-  const rect = page.getBoundingClientRect();
-  return direction > 0 ? rect.bottom - innerHeight : -rect.top;
-}
-function canScrollWithinPage(page, direction) {
-  return pageOverflow(page, direction) > 32;
-}
-function scrollPageRemainder(page, direction) {
-  const overflow = pageOverflow(page, direction);
-  if (overflow <= 8 || overflow > 32) return false;
-  window.scrollTo({
-    top:Math.max(0, scrollY + direction * overflow),
-    behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-  });
-  pagingUntil = Date.now() + 350;
-  return true;
-}
-function moveOnePage(direction) {
-  if (Date.now() < pagingUntil) return false;
-  const index = pages.indexOf(activePage);
-  const target = pages[index + direction];
-  if (!target) return false;
-  pagingUntil = Date.now() + 750;
-  scrollToPage(target);
+  pageTransitionTimer = setTimeout(() => {
+    currentPage.classList.remove('is-active', exitClass);
+    nextPage.scrollTop = 0;
+    nextPage.classList.add(enterClass);
+    nextPage.getBoundingClientRect();
+    setActivePage(nextPage);
+    pageTransitionTimer = setTimeout(() => {
+      nextPage.classList.remove(enterClass);
+      pageTransitioning = false;
+    }, pageTransitionDuration / 2);
+  }, pageTransitionDuration / 2);
   return true;
 }
 
 addEventListener('wheel', event => {
   if (document.body.classList.contains('locked') || event.defaultPrevented) return;
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest('dialog[open], input, textarea, select')) return;
+  if (target?.closest('dialog[open]') || isEditableTarget(target) || isEditableTarget(document.activeElement)) return;
   if (Math.abs(event.deltaY) < 1 || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
 
-  if (wheelGestureLocked) {
-    event.preventDefault();
-    clearTimeout(wheelResetTimer);
-    wheelResetTimer = setTimeout(() => wheelGestureLocked = false, 420);
-    return;
-  }
+  const isNewGesture = !wheelGestureActive;
+  wheelGestureActive = true;
+  clearTimeout(wheelResetTimer);
+  wheelResetTimer = setTimeout(() => wheelGestureActive = false, 480);
 
   const direction = event.deltaY > 0 ? 1 : -1;
-  if (canScrollWithinPage(activePage, direction)) return;
-  const index = pages.indexOf(activePage);
-  const hasNextPage = !!pages[index + direction];
-  if (pageOverflow(activePage, direction) <= 0 && !hasNextPage) return;
-
-  event.preventDefault();
-  wheelGestureLocked = true;
-  wheelResetTimer = setTimeout(() => wheelGestureLocked = false, 420);
-  if (!scrollPageRemainder(activePage, direction)) moveOnePage(direction);
-}, {passive:false});
-
-let pagingTouchStart = null;
-addEventListener('touchstart', event => {
-  if (document.body.classList.contains('locked') || Date.now() < pagingUntil || document.querySelector('dialog[open]')) return;
-  const touch = event.changedTouches[0];
-  pagingTouchStart = {x:touch.clientX, y:touch.clientY, swiping:false, nativeScroll:false};
-}, {passive:true});
-addEventListener('touchmove', event => {
-  if (!pagingTouchStart || pagingTouchStart.nativeScroll) return;
-  const touch = event.changedTouches[0];
-  if (!touch) return;
-  const deltaY = pagingTouchStart.y - touch.clientY;
-  const deltaX = pagingTouchStart.x - touch.clientX;
-  if (Math.abs(deltaY) < 14 || Math.abs(deltaY) <= Math.abs(deltaX)) return;
-  const direction = deltaY > 0 ? 1 : -1;
-  if (canScrollWithinPage(activePage, direction)) {
-    pagingTouchStart.nativeScroll = true;
+  if (pageTransitioning) {
+    event.preventDefault();
     return;
   }
-  pagingTouchStart.swiping = true;
+  if (pageCanScroll(activePage, direction)) return;
   event.preventDefault();
+  if (isNewGesture) goToPage(pages.indexOf(activePage) + direction);
 }, {passive:false});
+
+addEventListener('touchstart', event => {
+  const target = event.target instanceof Element ? event.target : null;
+  if (document.body.classList.contains('locked') || pageTransitioning ||
+      document.querySelector('dialog[open]') || isEditableTarget(target) ||
+      isEditableTarget(document.activeElement)) return;
+  const touch = event.changedTouches[0];
+  pageTouchStart = {
+    page:activePage,
+    x:touch.clientX,
+    y:touch.clientY,
+    scrollTop:activePage.scrollTop,
+    maxScroll:activePage.scrollHeight - activePage.clientHeight
+  };
+}, {passive:true});
 addEventListener('touchend', event => {
-  if (!pagingTouchStart) return;
+  if (!pageTouchStart || pageTouchStart.page !== activePage) {
+    pageTouchStart = null;
+    return;
+  }
   const touch = event.changedTouches[0];
   if (!touch) return;
-  const deltaY = pagingTouchStart.y - touch.clientY;
-  const deltaX = pagingTouchStart.x - touch.clientX;
-  if (pagingTouchStart.swiping && !pagingTouchStart.nativeScroll &&
-      Math.abs(deltaY) >= 48 && Math.abs(deltaY) > Math.abs(deltaX)) {
+  const deltaY = pageTouchStart.y - touch.clientY;
+  const deltaX = pageTouchStart.x - touch.clientX;
+  if (Math.abs(deltaY) >= 50 && Math.abs(deltaY) > Math.abs(deltaX)) {
     const direction = deltaY > 0 ? 1 : -1;
-    if (!scrollPageRemainder(activePage, direction)) moveOnePage(direction);
+    const beganAtBoundary = pageTouchStart.maxScroll <= 1 ||
+      (direction > 0
+        ? pageTouchStart.scrollTop >= pageTouchStart.maxScroll - 1
+        : pageTouchStart.scrollTop <= 1);
+    if (beganAtBoundary && !pageCanScroll(activePage, direction)) {
+      goToPage(pages.indexOf(activePage) + direction);
+    }
   }
-  pagingTouchStart = null;
+  pageTouchStart = null;
 }, {passive:true});
-addEventListener('touchcancel', () => pagingTouchStart = null, {passive:true});
+addEventListener('touchcancel', () => pageTouchStart = null, {passive:true});
 
 sectionNavButtons.forEach(button => {
   button.onclick = () => {
     const page = pages.find(item => item.id === button.dataset.target);
-    scrollToPage(page);
+    goToPage(pages.indexOf(page));
   };
 });
-updateScrollProgress();
+setActivePage(activePage, false);
+
+document.addEventListener('keydown', event => {
+  if (document.body.classList.contains('locked') || pageTransitioning ||
+      document.querySelector('dialog[open]') || isEditableTarget(event.target) ||
+      isEditableTarget(document.activeElement)) return;
+  const direction = ['ArrowDown','PageDown'].includes(event.key) ? 1
+    : ['ArrowUp','PageUp'].includes(event.key) ? -1
+    : 0;
+  if (!direction) return;
+  event.preventDefault();
+  goToPage(pages.indexOf(activePage) + direction);
+});
 
 // Draw a calm, fixed gold-light atmosphere while an invitation section is visible.
 const atmosphereCanvas = $('#heroAtmosphere');
@@ -173,7 +182,6 @@ const pageSparkleDuration = 1200;
 let motesBurstStarted = 0;
 let atmosphereFrame = 0;
 let atmosphereLastPaint = 0;
-const atmosphereSectionsVisible = new Set();
 function resizeAtmosphere() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   atmosphereCanvas.width = Math.round(innerWidth * dpr);
@@ -313,25 +321,14 @@ function animateAtmosphere(time) {
   }
   atmosphereFrame = requestAnimationFrame(animateAtmosphere);
 }
-function updateAtmosphereVisibility(entries) {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) atmosphereSectionsVisible.add(entry.target);
-    else atmosphereSectionsVisible.delete(entry.target);
-  });
-  const isVisible = atmosphereSectionsVisible.size > 0;
+function updateAtmosphereVisibility() {
+  const isVisible = !!activePage && !document.body.classList.contains('locked');
   document.body.classList.toggle('hero-atmosphere-active', isVisible);
   if (isVisible && !document.hidden && !atmosphereFrame) {
     atmosphereLastPaint = performance.now();
     atmosphereFrame = requestAnimationFrame(animateAtmosphere);
   }
 }
-const atmosphereObserver = new IntersectionObserver(updateAtmosphereVisibility, {threshold:0.18});
-atmosphereObserver.observe($('#hero'));
-atmosphereObserver.observe($('#ceremony'));
-atmosphereObserver.observe($('#album'));
-atmosphereObserver.observe($('#timeline'));
-atmosphereObserver.observe($('#rsvp'));
-atmosphereObserver.observe($('#thanks'));
 addEventListener('resize', resizeAtmosphere, {passive:true});
 reducedMotion.addEventListener?.('change', () => {
   if (!document.hidden && document.body.classList.contains('hero-atmosphere-active') && !atmosphereFrame) {
@@ -340,6 +337,7 @@ reducedMotion.addEventListener?.('change', () => {
   }
 });
 resizeAtmosphere();
+setActivePage(activePage, false);
 
 // Tên khách có thể đến từ query cũ hoặc metadata của trang mời riêng.
 const guestParam = new URLSearchParams(location.search).get('khach') || document.querySelector('meta[name="invited-guest"]')?.content;
@@ -388,7 +386,7 @@ const openInvitation = () => {
   $('#invitationCover').classList.add('opening');
   setTimeout(() => $('#invitationCover').classList.add('hide'), 850);
   document.body.classList.remove('locked');
-  window.scrollTo(0, 0);
+  updateAtmosphereVisibility();
   musicBtn.disabled = false;
   play();
 };
@@ -462,7 +460,7 @@ $('#calendarBtn').onclick = openCalendar;
 $('#timelineCalendarBtn').onclick = openCalendar;
 
 // Album coverflow
-let cur = 0, timer = 0, albumVisible = false, albumHovered = false, albumTouching = false;
+let cur = 0, timer = 0, albumHovered = false, albumTouching = false;
 const slides = CONFIG.photos.map((src, i) => {
   const f = el('figure');
   const img = el('img', {src, alt:`Ảnh cưới ${i+1}`, loading:'lazy', decoding:'async'});
@@ -471,7 +469,9 @@ const slides = CONFIG.photos.map((src, i) => {
 });
 const albumDots = $('#albumDots');
 const dots = slides.map((slide, i) => {
-  const dot = el('button', {type:'button', className:'album-dot', 'aria-label':`Xem ảnh ${i + 1}`, 'aria-pressed':'false'});
+  const dot = el('button', {type:'button', className:'album-dot'});
+  dot.setAttribute('aria-label', `Xem ảnh ${i + 1}`);
+  dot.setAttribute('aria-pressed', 'false');
   dot.onclick = () => go(i);
   albumDots.append(dot);
   return dot;
@@ -486,11 +486,6 @@ function scheduleAlbumAdvance() {
     go(cur + 1);
   }, 4000);
 }
-const albumVisibilityObserver = new IntersectionObserver(entries => {
-  albumVisible = entries.some(entry => entry.isIntersecting);
-  scheduleAlbumAdvance();
-}, {threshold:.18});
-albumVisibilityObserver.observe($('#album'));
 $('#album').addEventListener('pointerenter', event => {
   if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
   albumHovered = true;
@@ -626,7 +621,7 @@ attendanceChoices.forEach(button => {
   button.onclick = () => setRsvpAttendance(button.dataset.attend);
 });
 setRsvpAttendance(rsvpAttendance.value);
-$('#backTop').onclick = () => scrollToPage($('#hero'));
+$('#backTop').onclick = () => goToPage(0);
 $('#shareBtn').onclick = async () => {
   const shareUrl = new URL(location.href);
   shareUrl.searchParams.delete('khach');

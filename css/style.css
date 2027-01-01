@@ -16,13 +16,13 @@
 
 * { box-sizing: border-box; }
 html {
-  overflow-x: hidden;
-  scroll-behavior: smooth;
-  scroll-snap-type: y mandatory;
+  overflow: hidden;
+  height: 100%;
 }
 body {
   margin: 0;
-  overflow-x: clip;
+  overflow: hidden;
+  height: 100%;
   background:
     radial-gradient(circle at 18% 12%, rgba(229,188,120,.08), transparent 12rem),
     radial-gradient(circle at 82% 38%, rgba(170,34,38,.12), transparent 18rem),
@@ -106,6 +106,8 @@ main {
   position: relative;
   z-index: 1;
   width: min(100%, 1440px);
+  height: 100vh;
+  height: 100dvh;
   margin: auto;
   overflow: hidden;
   background:
@@ -122,14 +124,72 @@ main section {
   overflow: hidden;
 }
 .page {
-  min-height: 100vh;
-  min-height: 100svh;
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  width: min(100%, 1440px);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin-inline: auto;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+  justify-content: safe center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0);
+  pointer-events: none;
+  transition:
+    opacity .35s ease,
+    transform .35s ease,
+    visibility 0s linear .35s;
+}
+.page.is-active,
+.page.is-exiting-forward,
+.page.is-exiting-back,
+.page.is-entering-forward,
+.page.is-entering-back {
+  z-index: 1;
+  visibility: visible;
+  transition:
+    opacity .35s ease,
+    transform .35s ease,
+    visibility 0s;
+}
+.page.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.page.is-exiting-forward {
+  opacity: 0;
+  transform: translateY(-40px);
+}
+.page.is-exiting-back {
+  opacity: 0;
+  transform: translateY(40px);
+}
+.page.is-entering-forward {
+  opacity: 0;
+  transform: translateY(40px);
+  pointer-events: auto;
+}
+.page.is-entering-back {
+  opacity: 0;
+  transform: translateY(-40px);
+  pointer-events: auto;
+}
+.page.is-active.is-entering-forward {
+  opacity: 1;
+  transform: translateY(0);
+}
+.page.is-active.is-entering-back {
+  opacity: 1;
+  transform: translateY(0);
 }
 main section:not(.hero)::before {
   content: "";
@@ -160,15 +220,6 @@ main section:not(.hero)::after {
   transform: translateX(-50%);
   background: linear-gradient(90deg, transparent, rgba(229,188,120,.18) 18%, rgba(229,188,120,.58) 50%, rgba(229,188,120,.18) 82%, transparent);
   opacity: .65;
-}
-.js-paging .page > * {
-  opacity: 0;
-  translate: 0 32px;
-  transition: opacity .7s ease, translate .7s ease;
-}
-.js-paging .page.is-active > * {
-  opacity: 1;
-  translate: 0 0;
 }
 h1, h2, h3 { margin-top: 0; }
 h1, h2 { font-family: var(--title-font); font-weight: 500; }
@@ -201,7 +252,7 @@ h3 { font-family: var(--title-font); }
   position: absolute;
   inset: -24px;
   content: "";
-  background: url("../assets/bia-desktop-20270116-optimized.jpg") center / cover no-repeat;
+  background: url("../assets/bia-cover-v2.webp?v=2") center / cover no-repeat;
   filter: blur(18px) brightness(.42);
   transform: scale(1.05);
   pointer-events: none;
@@ -232,6 +283,9 @@ h3 { font-family: var(--title-font); }
   background: transparent;
   pointer-events: none;
 }
+@media (min-width: 768px) {
+  .invitation-cover-image { object-position: center 20%; }
+}
 .invitation-cover-greeting {
   position: absolute;
   z-index: 2;
@@ -249,7 +303,7 @@ h3 { font-family: var(--title-font); }
 }
 @media (max-width: 767px) and (orientation: portrait) {
   #invitationCover::before {
-    background-image: url("../assets/bia-mobile-20270116-optimized.jpg");
+    background-image: url("../assets/bia-mobile-cover-v2.webp?v=2");
   }
 }
 
@@ -1087,6 +1141,7 @@ main section#thanks::after { display: none; }
   border: 0;
   background: transparent;
 }
+#rsvp.page { overflow-x: hidden; overflow-y: auto; }
 main section#rsvp::before,
 main section#rsvp::after { display: none; }
 #rsvp .rsvp-heading { display: grid; gap: 4px; }
@@ -1536,7 +1591,5 @@ dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background:
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .js-paging .page > * { transition: none; translate: 0 0; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
