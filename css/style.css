@@ -250,7 +250,7 @@ h3 { font-family: var(--title-font); }
   position: absolute;
   inset: -24px;
   content: "";
-  background: url("../assets/bia-cover-v2.webp?v=2") center / cover no-repeat;
+  background: url("../assets/bia-cover-v3.webp?v=3") center / cover no-repeat;
   filter: blur(18px) brightness(.42);
   transform: scale(1.05);
   pointer-events: none;
@@ -301,7 +301,7 @@ h3 { font-family: var(--title-font); }
 }
 @media (max-width: 767px) and (orientation: portrait) {
   #invitationCover::before {
-    background-image: url("../assets/bia-mobile-cover-v2.webp?v=2");
+    background-image: url("../assets/bia-mobile-cover-v3.webp?v=3");
   }
   .invitation-cover-image { object-fit: contain; }
 }

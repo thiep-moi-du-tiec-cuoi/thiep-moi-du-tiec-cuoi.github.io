@@ -29,6 +29,8 @@ Form gửi các trường `name`, `attend`, `count`, `guest` và `message` tới
 4. Đảm bảo `js/config.js` có `rsvpUrl` trỏ tới URL `/exec` của bản triển khai đang dùng. Nếu URL thay đổi, cập nhật cấu hình và xuất bản lại trang.
 5. Gửi thử một hồi âm. Kiểm tra tab `RSVP`: người tham dự có số người từ 1–5; người không tham dự có số người 0; lời nhắn được ghi ở cột F.
 
+Đẩy mã lên GitHub không cập nhật Apps Script đang triển khai. Nếu chọn “không tham dự” mà gặp lỗi `invalid_count`, hãy cập nhật `Code.gs` và triển khai Web App với **Phiên bản mới**; phản hồi sẽ được ghi cùng tab `RSVP` với `Tham dự = no` và `Số người = 0`.
+
 Không cần đưa mật khẩu hoặc token Google vào repository.
 
 ## Triển khai
