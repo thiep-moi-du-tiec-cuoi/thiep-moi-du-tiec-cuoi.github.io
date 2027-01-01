@@ -14,6 +14,7 @@ let queuedPageDirection = 0;
 let pageTouchStart = null;
 const wheelGestureResetDelay = 300;
 const pageTransitionDuration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+const coverOpenDuration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 850;
 
 function isEditableTarget(target) {
   return target instanceof Element &&
@@ -52,7 +53,8 @@ function setActivePage(page, triggerEffects = true) {
 function goToPage(index) {
   const nextPage = pages[index];
   if (!nextPage || !activePage || nextPage === activePage ||
-      document.body.classList.contains('locked') || pageTransitioning ||
+      document.body.classList.contains('locked') ||
+      document.body.classList.contains('cover-opening') || pageTransitioning ||
       document.querySelector('dialog[open]')) return false;
 
   const currentIndex = pages.indexOf(activePage);
@@ -88,6 +90,10 @@ function goToPage(index) {
 
 addEventListener('wheel', event => {
   if (document.body.classList.contains('locked') || event.defaultPrevented) return;
+  if (document.body.classList.contains('cover-opening')) {
+    event.preventDefault();
+    return;
+  }
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest('dialog[open]') || isEditableTarget(target) || isEditableTarget(document.activeElement)) return;
   if (Math.abs(event.deltaY) < 1 || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
@@ -119,6 +125,7 @@ addEventListener('touchstart', event => {
   const target = event.target instanceof Element ? event.target : null;
   if (document.body.classList.contains('locked') ||
       document.body.classList.contains('cover-ready') ||
+      document.body.classList.contains('cover-opening') ||
       document.querySelector('dialog[open]') || isEditableTarget(target) ||
       isEditableTarget(document.activeElement)) return;
   const touch = event.changedTouches[0];
@@ -162,14 +169,20 @@ addEventListener('touchcancel', () => pageTouchStart = null, {passive:true});
 sectionNavButtons.forEach(button => {
   button.onclick = () => {
     const page = pages.find(item => item.id === button.dataset.target);
-    if (document.body.classList.contains('cover-ready')) closeMainCover();
-    goToPage(pages.indexOf(page));
+    const index = pages.indexOf(page);
+    if (document.body.classList.contains('cover-ready')) {
+      closeMainCover();
+      setTimeout(() => goToPage(index), coverOpenDuration);
+      return;
+    }
+    goToPage(index);
   };
 });
 setActivePage(activePage, false);
 
 document.addEventListener('keydown', event => {
   if (document.body.classList.contains('locked') || pageTransitioning ||
+      document.body.classList.contains('cover-opening') ||
       document.querySelector('dialog[open]') || isEditableTarget(event.target) ||
       isEditableTarget(document.activeElement)) return;
   if (document.body.classList.contains('cover-ready')) {
@@ -376,18 +389,14 @@ if ($('.guest')) $('.guest').textContent = guest || 'Quý khách';
 $('#rName').value = guest;
 
 // Intro tự chạy sau khi ảnh bìa sẵn sàng; nhạc thử phát ngay khi trang mở.
-const music = $('#music'), musicBtn = $('#musicBtn');
+const music = $('#music');
 const play = () => music.play().catch(error => {
   if (error.name === 'NotAllowedError') {
     return;
   }
   if (error.name !== 'AbortError') console.error('Không thể phát nhạc thiệp cưới.', error);
 });
-music.onplay = () => { musicBtn.classList.add('on'); musicBtn.setAttribute('aria-pressed', 'true'); };
-music.onpause = () => { musicBtn.classList.remove('on'); musicBtn.setAttribute('aria-pressed', 'false'); };
-musicBtn.onclick = () => music.paused ? play() : music.pause();
-document.addEventListener('pointerdown', event => {
-  if (event.target instanceof Element && event.target.closest('#musicBtn')) return;
+document.addEventListener('pointerdown', () => {
   if (music.paused) play();
 }, {once:true});
 let resumeMusicOnReturn = false;
@@ -437,14 +446,19 @@ const finishIntro = () => {
   invitationCover.removeAttribute('aria-hidden');
   invitationCover.tabIndex = 0;
   updateAtmosphereVisibility();
-  musicBtn.disabled = false;
 };
 const closeMainCover = () => {
   if (!document.body.classList.contains('cover-ready')) return;
   document.body.classList.remove('cover-ready');
-  invitationCover.classList.add('hide');
+  document.body.classList.add('cover-opening');
+  invitationCover.classList.add('opening');
   invitationCover.setAttribute('aria-hidden', 'true');
   invitationCover.tabIndex = -1;
+  setTimeout(() => {
+    invitationCover.classList.add('hide');
+    invitationCover.classList.remove('opening');
+    document.body.classList.remove('cover-opening');
+  }, coverOpenDuration);
 };
 const startIntro = () => {
   if (introStarted || introFinished) return;

@@ -257,6 +257,13 @@ h3 { font-family: var(--title-font); }
 }
 #invitationCover.hide { opacity: 0; visibility: hidden; pointer-events: none; }
 body.cover-ready #invitationCover { z-index: 30; touch-action: none; }
+#invitationCover.opening {
+  pointer-events: none;
+  animation: invitationCoverOpen .85s cubic-bezier(.22,.75,.18,1) both;
+}
+@keyframes invitationCoverOpen {
+  to { opacity: 0; transform: scale(1.035) translateY(-12px); }
+}
 .invitation-cover-picture {
   position: absolute;
   z-index: 1;
@@ -447,22 +454,6 @@ body.cover-ready #invitationCover { z-index: 30; touch-action: none; }
   .intro-ampersand { line-height: 1; }
 }
 
-#musicBtn {
-  position: fixed;
-  z-index: 45;
-  top: 16px;
-  right: max(16px, env(safe-area-inset-right));
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 1px solid rgba(229, 188, 120, .72);
-  border-radius: 50%;
-  background: rgba(74, 5, 8, .78);
-  color: var(--gold);
-  backdrop-filter: blur(6px);
-}
-#musicBtn.on { box-shadow: 0 0 16px rgba(229, 188, 120, .38); }
-
 .photo-cover { min-height: 100svh; padding: 0; }
 .photo-cover img { width: 100%; height: 100%; object-fit: cover; }
 .hero {
@@ -558,6 +549,15 @@ body.cover-ready #invitationCover { z-index: 30; touch-action: none; }
 body.locked #hero .hero-content {
   opacity: 0;
   transform: translateY(18px);
+}
+body.cover-ready #hero .hero-content {
+  opacity: 0;
+  transform: translateY(22px);
+}
+body.cover-opening #hero .hero-content {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity .75s ease .12s, transform .75s cubic-bezier(.22,.75,.18,1) .12s;
 }
 .event-hero h1 {
   margin: 4px 0 24px;
