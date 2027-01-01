@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Great+Vibes&family=Playfair+Display:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body class="locked">
 <canvas id="heroAtmosphere" aria-hidden="true"></canvas>
@@ -32,15 +32,26 @@
   <button type="button" data-target="gift" aria-label="Quà mừng"></button>
   <button type="button" data-target="thanks" aria-label="Cảm ơn"></button>
 </nav>
-<div id="invitationCover" role="button" tabindex="0" aria-label="Mở thiệp">
+<div id="invitationCover" role="button" tabindex="-1" aria-label="Mở thiệp" aria-hidden="true">
     <picture class="invitation-cover-picture">
       <source media="(max-width: 767px) and (orientation: portrait)" srcset="assets/bia-mobile-cover-v3.webp?v=3">
       <img class="invitation-cover-image" src="assets/bia-cover-v3.webp?v=3" alt="Ảnh cưới Hiếu và Tuyền" fetchpriority="high" decoding="async">
   </picture>
-  <p class="invitation-cover-greeting" aria-live="polite">
-    <span class="cover-greeting-before">Thân mời <span class="guest">Quý khách</span></span>
-    <span class="cover-greeting-after" aria-hidden="true">Lâm Thị Kim Tuyền <span class="cover-greeting-ampersand">&amp;</span> Nguyễn Phùng Hiếu</span>
-  </p>
+  <p class="invitation-cover-greeting">Thân mời <span class="guest">Quý khách</span></p>
+</div>
+<div id="introOverlay" role="button" tabindex="0" aria-label="Bỏ qua phần mở đầu. Thư mời tiệc cưới Phùng Hiếu và Kim Tuyền, ngày 16 tháng 1 năm 2027.">
+  <picture class="intro-picture">
+    <source media="(max-width: 767px) and (orientation: portrait)" srcset="assets/bia-mobile-cover-v3.webp?v=3">
+    <img id="introImage" class="intro-image" src="assets/bia-cover-v3.webp?v=3" alt="" fetchpriority="high" decoding="async">
+  </picture>
+  <span class="intro-scrim" aria-hidden="true"></span>
+  <div class="intro-copy" aria-hidden="true">
+    <p class="intro-label">THƯ MỜI TIỆC CƯỚI</p>
+    <p class="intro-names">
+      <span>Phùng Hiếu</span><span class="intro-ampersand">&amp;</span><span>Kim Tuyền</span>
+    </p>
+    <p class="intro-date">16 · 01 · 2027</p>
+  </div>
 </div>
 <audio id="music" src="assets/music.mp3?v=3" loop preload="none"></audio>
 <button id="musicBtn" aria-label="Bật hoặc tắt nhạc" aria-pressed="false" disabled>♪</button>
@@ -179,6 +190,20 @@
       <p class="section-kicker">Hộp quà mừng</p>
       <h2 class="gift-title">Gửi quà mừng tới<br><span>Cô Dâu Chú Rể</span></h2>
     </div>
+    <button id="giftBox" class="gift-box-button" type="button" aria-haspopup="dialog" aria-controls="giftDialog">
+      <span class="gift-envelope" aria-hidden="true">
+        <span class="gift-envelope-flap"></span>
+        <span class="gift-envelope-seal"></span>
+      </span>
+      <span class="gift-open-label">Nhấn để mở</span>
+    </button>
+    <p class="gift-note">Cảm ơn bạn đã dành tình cảm cho ngày vui của chúng mình.</p>
+  </section>
+  <dialog id="giftDialog" aria-labelledby="giftDialogTitle">
+    <header class="gift-dialog-header">
+      <h2 id="giftDialogTitle">Hộp quà mừng</h2>
+      <button id="giftClose" type="button" aria-label="Đóng hộp quà mừng">×</button>
+    </header>
     <div class="gift-accounts" role="group" aria-label="Thông tin tài khoản">
       <article class="gift-account">
         <p class="gift-role">Chú rể</p>
@@ -198,8 +223,7 @@
         <p class="gift-owner">LÂM THỊ KIM TUYỀN</p>
       </article>
     </div>
-    <p class="gift-note">Cảm ơn bạn đã dành tình cảm cho ngày vui của chúng mình.</p>
-  </section>
+  </dialog>
   <section id="thanks" class="page thanks-section">
     <div class="thanks-heading">
       <p class="section-kicker">Lời cảm ơn</p>
@@ -236,6 +260,6 @@
   <button id="photoNext" class="viewer-control viewer-next" aria-label="Ảnh tiếp theo">›</button>
 </dialog>
 <script src="js/config.js?v=2"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

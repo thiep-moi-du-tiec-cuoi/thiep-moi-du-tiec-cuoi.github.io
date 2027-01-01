@@ -98,6 +98,13 @@ addEventListener('wheel', event => {
   wheelResetTimer = setTimeout(() => wheelGestureActive = false, wheelGestureResetDelay);
 
   const direction = event.deltaY > 0 ? 1 : -1;
+  if (document.body.classList.contains('cover-ready')) {
+    if (direction > 0) {
+      event.preventDefault();
+      if (isNewGesture) closeMainCover();
+    }
+    return;
+  }
   if (pageTransitioning) {
     event.preventDefault();
     if (isNewGesture) queuedPageDirection = direction;
@@ -111,6 +118,7 @@ addEventListener('wheel', event => {
 addEventListener('touchstart', event => {
   const target = event.target instanceof Element ? event.target : null;
   if (document.body.classList.contains('locked') ||
+      document.body.classList.contains('cover-ready') ||
       document.querySelector('dialog[open]') || isEditableTarget(target) ||
       isEditableTarget(document.activeElement)) return;
   const touch = event.changedTouches[0];
@@ -154,6 +162,7 @@ addEventListener('touchcancel', () => pageTouchStart = null, {passive:true});
 sectionNavButtons.forEach(button => {
   button.onclick = () => {
     const page = pages.find(item => item.id === button.dataset.target);
+    if (document.body.classList.contains('cover-ready')) closeMainCover();
     goToPage(pages.indexOf(page));
   };
 });
@@ -163,6 +172,13 @@ document.addEventListener('keydown', event => {
   if (document.body.classList.contains('locked') || pageTransitioning ||
       document.querySelector('dialog[open]') || isEditableTarget(event.target) ||
       isEditableTarget(document.activeElement)) return;
+  if (document.body.classList.contains('cover-ready')) {
+    if (['ArrowDown','PageDown'].includes(event.key)) {
+      event.preventDefault();
+      closeMainCover();
+    }
+    return;
+  }
   const direction = ['ArrowDown','PageDown'].includes(event.key) ? 1
     : ['ArrowUp','PageUp'].includes(event.key) ? -1
     : 0;
@@ -359,13 +375,21 @@ const guest = guestParam?.trim().slice(0, 60) || '';
 if ($('.guest')) $('.guest').textContent = guest || 'Quý khách';
 $('#rName').value = guest;
 
-// Mở thiệp + nhạc
+// Intro tự chạy sau khi ảnh bìa sẵn sàng; nhạc thử phát ngay khi trang mở.
 const music = $('#music'), musicBtn = $('#musicBtn');
-const play = () => music.play().catch(() => {});
-const coverTransitionDuration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000;
+const play = () => music.play().catch(error => {
+  if (error.name === 'NotAllowedError') {
+    return;
+  }
+  if (error.name !== 'AbortError') console.error('Không thể phát nhạc thiệp cưới.', error);
+});
 music.onplay = () => { musicBtn.classList.add('on'); musicBtn.setAttribute('aria-pressed', 'true'); };
 music.onpause = () => { musicBtn.classList.remove('on'); musicBtn.setAttribute('aria-pressed', 'false'); };
 musicBtn.onclick = () => music.paused ? play() : music.pause();
+document.addEventListener('pointerdown', event => {
+  if (event.target instanceof Element && event.target.closest('#musicBtn')) return;
+  if (music.paused) play();
+}, {once:true});
 let resumeMusicOnReturn = false;
 const pauseMusicForBackground = () => {
   if (!music.paused) {
@@ -396,52 +420,113 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('blur', pauseMusicForBackground);
 window.addEventListener('focus', resumeMusicFromBackground);
 window.addEventListener('pagehide', pauseMusicForBackground);
-const openInvitation = () => {
-  if (document.body.classList.contains('locked') === false) return;
-  $('#invitationCover').classList.add('opening');
-  $('.cover-greeting-before').setAttribute('aria-hidden', 'true');
-  $('.cover-greeting-after').removeAttribute('aria-hidden');
-  document.body.classList.add('cover-opening');
-  setTimeout(() => $('#invitationCover').classList.add('hide'), coverTransitionDuration);
+const invitationCover = $('#invitationCover');
+const introOverlay = $('#introOverlay');
+let introStartTimer = 0;
+let introFinishTimer = 0;
+let introStarted = false;
+let introFinished = false;
+const finishIntro = () => {
+  if (introFinished) return;
+  introFinished = true;
+  clearTimeout(introStartTimer);
+  clearTimeout(introFinishTimer);
+  introOverlay.remove();
   document.body.classList.remove('locked');
+  document.body.classList.add('cover-ready');
+  invitationCover.removeAttribute('aria-hidden');
+  invitationCover.tabIndex = 0;
   updateAtmosphereVisibility();
   musicBtn.disabled = false;
-  play();
 };
-
-let coverOpening = false;
-const invitationCover = $('#invitationCover');
-invitationCover.addEventListener('click', () => {
-  if (coverOpening || !document.body.classList.contains('locked')) return;
-  coverOpening = true;
-  openInvitation();
+const closeMainCover = () => {
+  if (!document.body.classList.contains('cover-ready')) return;
+  document.body.classList.remove('cover-ready');
+  invitationCover.classList.add('hide');
+  invitationCover.setAttribute('aria-hidden', 'true');
+  invitationCover.tabIndex = -1;
+};
+const startIntro = () => {
+  if (introStarted || introFinished) return;
+  introStarted = true;
+  clearTimeout(introStartTimer);
+  introOverlay.classList.add('is-running');
+  introFinishTimer = setTimeout(finishIntro, 4300);
+};
+introOverlay.addEventListener('click', finishIntro);
+introOverlay.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  finishIntro();
 });
+invitationCover.addEventListener('click', closeMainCover);
 invitationCover.addEventListener('keydown', event => {
-  if ((event.key !== 'Enter' && event.key !== ' ') || coverOpening || !document.body.classList.contains('locked')) return;
+  if (event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
-  coverOpening = true;
-  openInvitation();
+  closeMainCover();
 });
-invitationCover.addEventListener('wheel', event => {
-  if (coverOpening || event.deltaY <= 0) return;
-  event.preventDefault();
-  coverOpening = true;
-  openInvitation();
-}, {passive:false});
-
-let coverTouchY = null;
+let coverTouchStart = null;
 invitationCover.addEventListener('touchstart', event => {
-  coverTouchY = event.changedTouches[0]?.clientY ?? null;
+  if (!document.body.classList.contains('cover-ready')) return;
+  const touch = event.changedTouches[0];
+  coverTouchStart = touch ? {x:touch.clientX, y:touch.clientY} : null;
 }, {passive:true});
 invitationCover.addEventListener('touchend', event => {
-  if (coverTouchY === null || coverOpening) return;
-  const endY = event.changedTouches[0]?.clientY ?? coverTouchY;
-  if (coverTouchY - endY > 35) {
-    coverOpening = true;
-    openInvitation();
+  if (!coverTouchStart) return;
+  const touch = event.changedTouches[0];
+  if (touch) {
+    const deltaY = coverTouchStart.y - touch.clientY;
+    const deltaX = coverTouchStart.x - touch.clientX;
+    if (deltaY >= 50 && Math.abs(deltaY) > Math.abs(deltaX)) closeMainCover();
   }
-  coverTouchY = null;
+  coverTouchStart = null;
 }, {passive:true});
+invitationCover.addEventListener('touchcancel', () => coverTouchStart = null, {passive:true});
+introStartTimer = setTimeout(startIntro, 3000);
+const introImage = $('#introImage');
+const decodeIntroImage = () => {
+  if (typeof introImage.decode !== 'function') {
+    introImage.addEventListener('load', startIntro, {once:true});
+    return;
+  }
+  const source = introImage.currentSrc;
+  if (!source) {
+    introImage.addEventListener('load', decodeIntroImage, {once:true});
+    return;
+  }
+  introImage.decode().then(() => {
+    if (source === introImage.currentSrc) startIntro();
+    else decodeIntroImage();
+  }, error => {
+    if (introFinished) return;
+    if (source !== introImage.currentSrc) {
+      if (introImage.complete) decodeIntroImage();
+      else introImage.addEventListener('load', decodeIntroImage, {once:true});
+      return;
+    }
+    if (!introImage.complete) {
+      introImage.addEventListener('load', decodeIntroImage, {once:true});
+      return;
+    }
+    console.error('Không thể giải mã ảnh bìa phần mở đầu.', error);
+  });
+};
+decodeIntroImage();
+play();
+
+const giftDialog = $('#giftDialog');
+$('#giftBox').addEventListener('click', () => {
+  if (!giftDialog.open) giftDialog.showModal();
+});
+$('#giftClose').addEventListener('click', () => giftDialog.close());
+giftDialog.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  giftDialog.close();
+});
+giftDialog.addEventListener('click', event => {
+  if (event.target === giftDialog) giftDialog.close();
+});
 
 // Đếm ngược
 function tick() {
