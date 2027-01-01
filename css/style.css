@@ -80,22 +80,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 #musicBtn {
   position: fixed;
   z-index: 45;
-  top: 16px;
-  right: max(16px, env(safe-area-inset-right));
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 34px;
+  height: 34px;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(229, 188, 120, .72);
+  border: 1px solid rgba(229, 188, 120, .24);
   border-radius: 50%;
-  background: rgba(74, 5, 8, .78);
-  color: var(--gold);
-  backdrop-filter: blur(6px);
+  background: rgba(74, 5, 8, .2);
+  color: rgba(229, 188, 120, .62);
+  opacity: .72;
+  transition: opacity .2s ease, color .2s ease, background .2s ease;
 }
 #musicBtn svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -105,7 +106,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 #musicBtn .music-mute { display: none; }
 #musicBtn:not(.is-playing) .music-wave { display: none; }
 #musicBtn:not(.is-playing) .music-mute { display: block; }
-#musicBtn.is-playing { box-shadow: 0 0 16px rgba(229, 188, 120, .38); }
+#musicBtn:hover,
+#musicBtn:focus-visible {
+  border-color: rgba(229, 188, 120, .72);
+  background: rgba(74, 5, 8, .82);
+  color: var(--gold);
+  opacity: 1;
+}
 #sectionNav {
   position: fixed;
   z-index: 35;
@@ -427,6 +434,7 @@ body.cover-ready #invitationCover { z-index: 30; touch-action: none; }
   line-height: 1.4;
   text-align: center;
 }
+#giftDialog .gift-copy-status:empty { display: none; }
 .intro-label::before,
 .intro-label::after {
   width: clamp(22px, 5vw, 46px);
@@ -485,7 +493,7 @@ body.cover-ready #invitationCover { z-index: 30; touch-action: none; }
 }
 @media (max-width: 767px) and (orientation: portrait) {
   #invitationCover::before {
-    background-image: url("../assets/bia_mobile.png?v=1");
+    background-image: url("../assets/bia_mobile.png?v=2");
   }
   .invitation-cover-image { object-fit: contain; }
   .invitation-cover-greeting { bottom: max(8px, calc(env(safe-area-inset-bottom) + 4px)); }
@@ -1852,20 +1860,47 @@ dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background:
   #gift .gift-open-label { font-size: 15px; }
   #gift .gift-note { font-size: 14px; }
   #giftDialog {
-    width: calc(100vw - 24px);
-    max-height: calc(100svh - 24px);
+    width: min(380px, calc(100vw - 28px));
+    max-height: min(360px, calc(100svh - 48px));
     border-radius: 15px;
   }
-  #giftDialog .gift-dialog-header { min-height: 58px; padding: 10px 48px; }
-  #giftDialog .gift-dialog-header h2 { font-size: 17px; }
-  #giftDialog #giftClose { right: 7px; width: 40px; height: 40px; }
-  #giftDialog .gift-accounts { gap: 8px; padding: 20px 10px; }
-  #giftDialog .gift-account { gap: 5px; }
-  #giftDialog .gift-role { font-size: 9px; letter-spacing: .12em; }
-  #giftDialog .gift-bank { font-size: clamp(14px, 4.2vw, 18px); letter-spacing: .025em; }
-  #giftDialog .gift-label { font-size: 9px; letter-spacing: .08em; }
-  #giftDialog .gift-number { font-size: clamp(17px, 5vw, 22px); letter-spacing: .01em; }
-  #giftDialog .gift-owner { font-size: 9px; letter-spacing: .02em; }
+  #giftDialog .gift-dialog-header { min-height: 44px; padding: 4px 40px; }
+  #giftDialog .gift-dialog-header h2 {
+    font-size: 15px;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  #giftDialog #giftClose { right: 5px; width: 34px; height: 34px; }
+  #giftDialog .gift-accounts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px 12px 8px;
+  }
+  #giftDialog .gift-account { gap: 1px; padding: 0; line-height: 1.15; }
+  #giftDialog .gift-divider {
+    width: 100%;
+    height: 1px;
+    align-self: center;
+    background: linear-gradient(90deg, transparent, rgba(229,188,120,.55), transparent);
+  }
+  #giftDialog .gift-divider::after { width: 7px; height: 7px; }
+  #giftDialog .gift-role { font-size: 10px; letter-spacing: .1em; }
+  #giftDialog .gift-bank { font-size: clamp(15px, 4vw, 17px); letter-spacing: .025em; line-height: 1.15; }
+  #giftDialog .gift-label { margin-top: 0; font-size: 10px; letter-spacing: .06em; line-height: 1.15; }
+  #giftDialog .gift-number { font-size: clamp(18px, 5vw, 21px); letter-spacing: .01em; line-height: 1.1; }
+  #giftDialog .gift-owner { font-size: 10px; letter-spacing: .02em; line-height: 1.15; }
+  #giftDialog .gift-copy-button { min-height: 28px; margin-top: 0; padding: 2px 10px; }
+  #giftDialog .gift-copy-status { min-height: 0; font-size: 10px; line-height: 1.2; }
+}
+
+@media (max-width: 340px) {
+  .event-time-line { gap: 2px; font-size: 26px; }
+  #gift .gift-box-button { padding-inline: 8px; }
+  #gift .gift-envelope { width: min(160px, calc(100vw - 64px)); }
+  #giftDialog .gift-dialog-header { padding-inline: 36px; }
+  #giftDialog .gift-dialog-header h2 { font-size: 14px; letter-spacing: .02em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2034,7 +2069,9 @@ dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background:
     grid-template-rows: auto auto auto;
     row-gap: 4px;
   }
-  .event-time-line { gap: 4px; }
+  .event-time-line { gap: 3px; }
+  .event-time-line .date-separator,
+  .event-time-line .event-date-value { font-size: .72em; }
   .venue-name { font-size: 28px; }
   #countdown.hero-countdown { margin: 0 auto; }
   #countdown.hero-countdown div { padding: 4px 2px; }
@@ -2068,13 +2105,24 @@ dialog button { border: 0; border-radius: 999px; padding: 10px 18px; background:
   #ceremony .family strong {
     font-family: var(--body-font);
     font-size: 16px;
-    white-space: nowrap;
+    white-space: normal;
   }
   #ceremony .family-name { font-size: 16px; }
   #ceremony .family small { font-size: 13px; }
   #ceremony .ceremony-divider { width: min(120px, 40vw); height: 1px; }
   #ceremony .ceremony-announcement { font-size: 14px; }
-  #ceremony .ceremony-event-time { gap: 6px; }
+  #ceremony .ceremony-event-time {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 24px;
+    white-space: normal;
+  }
+  #ceremony .ceremony-event-hour,
+  #ceremony .ceremony-event-time time {
+    font-size: inherit;
+    white-space: nowrap;
+  }
   #ceremony .ceremony-event-lunar { font-size: 12px; }
   #ceremony .ceremony-couple { grid-template-columns: 1fr; gap: 0; }
   #ceremony .ceremony-person-name { font-size: 32px; }
