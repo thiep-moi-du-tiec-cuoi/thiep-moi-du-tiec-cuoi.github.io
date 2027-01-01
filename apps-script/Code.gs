@@ -5,6 +5,7 @@ const GITHUB_REPO = 'thiep-moi-du-tiec-cuoi.github.io';
 const INVITATION_URL = 'https://' + GITHUB_OWNER + '.github.io/';
 const MAX_NAME_LENGTH = 60;
 const MAX_GUEST_LENGTH = 60;
+const MAX_MESSAGE_LENGTH = 500;
 const FIXED_PREVIEW_TITLE = 'Thiệp Mời Dự Tiệc Cưới - Kim Tuyền & Phùng Hiếu';
 const FIXED_PREVIEW_DESCRIPTION_PREFIX = 'Trân trọng kính mời ';
 const FIXED_PREVIEW_DESCRIPTION_SUFFIX = ' tới dự bữa tiệc chung vui cùng gia đình nhà gái ngày 16 tháng 1 năm 2027';
@@ -308,13 +309,16 @@ function doPost(e) {
     const data = JSON.parse(raw);
     const name = validateText(data.name, MAX_NAME_LENGTH, 'name');
     const guest = validateText(data.guest || '', MAX_GUEST_LENGTH, 'guest', true);
+    const message = validateText(typeof data.message === 'undefined' ? '' : data.message, MAX_MESSAGE_LENGTH, 'message', true);
     const attend = data.attend;
     const count = data.count;
 
     if (attend !== 'yes' && attend !== 'no') {
       throw new Error('invalid_attendance');
     }
-    if (!Number.isInteger(count) || count < 1 || count > 10) {
+    const validCount = Number.isInteger(count) &&
+      (attend === 'yes' ? count >= 1 && count <= 5 : count === 0);
+    if (!validCount) {
       throw new Error('invalid_count');
     }
 
@@ -325,13 +329,15 @@ function doPost(e) {
     if (!spreadsheet) throw new Error('spreadsheet_not_found');
     const sheet = spreadsheet.getSheetByName(RSVP_SHEET_NAME) || spreadsheet.insertSheet(RSVP_SHEET_NAME);
     if (sheet.getLastRow() === 0) {
-      sheet.appendRow(['Thời gian', 'Tên', 'Tham dự', 'Số người', 'Tên trên link mời']);
+      sheet.appendRow(['Thời gian', 'Tên', 'Tham dự', 'Số người', 'Tên trên link mời', 'Lời nhắn']);
+    } else if (!sheet.getRange(1, 6).getDisplayValue()) {
+      sheet.getRange(1, 6).setValue('Lời nhắn');
     }
-    sheet.appendRow([new Date(), name, attend, count, guest]);
+    sheet.appendRow([new Date(), name, attend, count, guest, message]);
     return jsonResponse({ok: true});
   } catch (error) {
     const message = error && error.message;
-    const knownErrors = ['invalid_request', 'invalid_json', 'invalid_name', 'invalid_guest', 'invalid_attendance', 'invalid_count', 'spreadsheet_not_found'];
+    const knownErrors = ['invalid_request', 'invalid_json', 'invalid_name', 'invalid_guest', 'invalid_message', 'invalid_attendance', 'invalid_count', 'spreadsheet_not_found'];
     return jsonResponse({ok: false, error: knownErrors.indexOf(message) !== -1 ? message : 'request_failed'});
   } finally {
     if (lock && lock.hasLock()) lock.releaseLock();

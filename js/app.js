@@ -10,7 +10,9 @@ let pageTransitioning = false;
 let pageTransitionTimer = 0;
 let wheelGestureActive = false;
 let wheelResetTimer = 0;
+let queuedPageDirection = 0;
 let pageTouchStart = null;
+const wheelGestureResetDelay = 300;
 const pageTransitionDuration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
 
 function isEditableTarget(target) {
@@ -74,6 +76,11 @@ function goToPage(index) {
     pageTransitionTimer = setTimeout(() => {
       nextPage.classList.remove(enterClass);
       pageTransitioning = false;
+      if (queuedPageDirection) {
+        const direction = queuedPageDirection;
+        queuedPageDirection = 0;
+        goToPage(pages.indexOf(activePage) + direction);
+      }
     }, pageTransitionDuration / 2);
   }, pageTransitionDuration / 2);
   return true;
@@ -88,11 +95,12 @@ addEventListener('wheel', event => {
   const isNewGesture = !wheelGestureActive;
   wheelGestureActive = true;
   clearTimeout(wheelResetTimer);
-  wheelResetTimer = setTimeout(() => wheelGestureActive = false, 480);
+  wheelResetTimer = setTimeout(() => wheelGestureActive = false, wheelGestureResetDelay);
 
   const direction = event.deltaY > 0 ? 1 : -1;
   if (pageTransitioning) {
     event.preventDefault();
+    if (isNewGesture) queuedPageDirection = direction;
     return;
   }
   if (pageCanScroll(activePage, direction)) return;
@@ -102,12 +110,14 @@ addEventListener('wheel', event => {
 
 addEventListener('touchstart', event => {
   const target = event.target instanceof Element ? event.target : null;
-  if (document.body.classList.contains('locked') || pageTransitioning ||
+  if (document.body.classList.contains('locked') ||
       document.querySelector('dialog[open]') || isEditableTarget(target) ||
       isEditableTarget(document.activeElement)) return;
   const touch = event.changedTouches[0];
+  if (!touch || !activePage) return;
   pageTouchStart = {
     page:activePage,
+    transitioning:pageTransitioning,
     x:touch.clientX,
     y:touch.clientY,
     scrollTop:activePage.scrollTop,
@@ -115,25 +125,29 @@ addEventListener('touchstart', event => {
   };
 }, {passive:true});
 addEventListener('touchend', event => {
-  if (!pageTouchStart || pageTouchStart.page !== activePage) {
-    pageTouchStart = null;
+  if (!pageTouchStart) {
+    return;
+  }
+  const touchStart = pageTouchStart;
+  pageTouchStart = null;
+  if (touchStart.page !== activePage && !touchStart.transitioning) {
     return;
   }
   const touch = event.changedTouches[0];
   if (!touch) return;
-  const deltaY = pageTouchStart.y - touch.clientY;
-  const deltaX = pageTouchStart.x - touch.clientX;
+  const deltaY = touchStart.y - touch.clientY;
+  const deltaX = touchStart.x - touch.clientX;
   if (Math.abs(deltaY) >= 50 && Math.abs(deltaY) > Math.abs(deltaX)) {
     const direction = deltaY > 0 ? 1 : -1;
-    const beganAtBoundary = pageTouchStart.maxScroll <= 1 ||
+    const beganAtBoundary = touchStart.maxScroll <= 1 ||
       (direction > 0
-        ? pageTouchStart.scrollTop >= pageTouchStart.maxScroll - 1
-        : pageTouchStart.scrollTop <= 1);
-    if (beganAtBoundary && !pageCanScroll(activePage, direction)) {
-      goToPage(pages.indexOf(activePage) + direction);
+        ? touchStart.scrollTop >= touchStart.maxScroll - 1
+        : touchStart.scrollTop <= 1);
+    if (beganAtBoundary && !pageCanScroll(touchStart.page, direction)) {
+      if (pageTransitioning) queuedPageDirection = direction;
+      else goToPage(pages.indexOf(activePage) + direction);
     }
   }
-  pageTouchStart = null;
 }, {passive:true});
 addEventListener('touchcancel', () => pageTouchStart = null, {passive:true});
 
