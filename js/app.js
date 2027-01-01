@@ -393,21 +393,39 @@ if ($('.guest')) $('.guest').textContent = guest || 'Quý khách';
 $('#rName').value = guest;
 
 // Intro tự chạy sau khi ảnh bìa sẵn sàng; nhạc thử phát ngay khi trang mở.
-const music = $('#music');
+const music = $('#music'), musicBtn = $('#musicBtn');
 const play = () => music.play().catch(error => {
   if (error.name === 'NotAllowedError') {
     return;
   }
   if (error.name !== 'AbortError') console.error('Không thể phát nhạc thiệp cưới.', error);
 });
-const tryPlayMusicFromInteraction = () => {
+const tryPlayMusicFromInteraction = event => {
+  if (event.target instanceof Element && event.target.closest('#musicBtn')) return;
   if (music.paused) play();
 };
 document.addEventListener('pointerdown', tryPlayMusicFromInteraction);
 document.addEventListener('click', tryPlayMusicFromInteraction);
 document.addEventListener('keydown', event => {
-  if (!isEditableTarget(event.target)) tryPlayMusicFromInteraction();
+  if (!isEditableTarget(event.target)) tryPlayMusicFromInteraction(event);
 });
+const updateMusicButton = () => {
+  const playing = !music.paused;
+  const label = playing ? 'Tắt nhạc' : 'Bật nhạc';
+  musicBtn.classList.toggle('is-playing', playing);
+  musicBtn.setAttribute('aria-pressed', String(playing));
+  musicBtn.setAttribute('aria-label', label);
+  musicBtn.title = label;
+};
+music.addEventListener('play', updateMusicButton);
+music.addEventListener('playing', updateMusicButton);
+music.addEventListener('pause', updateMusicButton);
+music.addEventListener('ended', updateMusicButton);
+musicBtn.addEventListener('click', () => {
+  if (music.paused) play();
+  else music.pause();
+});
+updateMusicButton();
 let resumeMusicOnReturn = false;
 const pauseMusicForBackground = () => {
   if (!music.paused) {
@@ -538,6 +556,43 @@ decodeIntroImage();
 play();
 
 const giftDialog = $('#giftDialog');
+document.querySelectorAll('.gift-account').forEach(account => {
+  const number = account.querySelector('.gift-number');
+  if (!number) {
+    console.error('Không tìm thấy số tài khoản trong thẻ quà mừng.', account);
+    return;
+  }
+
+  const copyButton = el('button', {
+    type:'button',
+    className:'gift-copy-button',
+    textContent:'Sao chép'
+  });
+  copyButton.setAttribute('aria-label', 'Sao chép số tài khoản');
+  const copyStatus = el('span', {className:'gift-copy-status'});
+  copyStatus.setAttribute('role', 'status');
+  copyStatus.setAttribute('aria-live', 'polite');
+  number.insertAdjacentElement('afterend', copyButton);
+  copyButton.insertAdjacentElement('afterend', copyStatus);
+  copyButton.addEventListener('click', async () => {
+    const accountNumber = number.textContent.trim();
+    if (!accountNumber || /^[•*]+$/.test(accountNumber)) {
+      copyStatus.textContent = 'Số tài khoản chưa khả dụng để sao chép.';
+      return;
+    }
+    if (!navigator.clipboard?.writeText) {
+      copyStatus.textContent = 'Trình duyệt không hỗ trợ sao chép.';
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      copyStatus.textContent = 'Đã sao chép số tài khoản.';
+    } catch (error) {
+      copyStatus.textContent = 'Không thể sao chép. Vui lòng thử lại.';
+      console.error('Không thể sao chép số tài khoản.', error);
+    }
+  });
+});
 $('#giftBox').addEventListener('click', () => {
   if (!giftDialog.open) giftDialog.showModal();
 });
