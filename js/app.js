@@ -362,6 +362,7 @@ $('#rName').value = guest;
 // Mở thiệp + nhạc
 const music = $('#music'), musicBtn = $('#musicBtn');
 const play = () => music.play().catch(() => {});
+const coverTransitionDuration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000;
 music.onplay = () => { musicBtn.classList.add('on'); musicBtn.setAttribute('aria-pressed', 'true'); };
 music.onpause = () => { musicBtn.classList.remove('on'); musicBtn.setAttribute('aria-pressed', 'false'); };
 musicBtn.onclick = () => music.paused ? play() : music.pause();
@@ -398,7 +399,10 @@ window.addEventListener('pagehide', pauseMusicForBackground);
 const openInvitation = () => {
   if (document.body.classList.contains('locked') === false) return;
   $('#invitationCover').classList.add('opening');
-  setTimeout(() => $('#invitationCover').classList.add('hide'), 850);
+  $('.cover-greeting-before').setAttribute('aria-hidden', 'true');
+  $('.cover-greeting-after').removeAttribute('aria-hidden');
+  document.body.classList.add('cover-opening');
+  setTimeout(() => $('#invitationCover').classList.add('hide'), coverTransitionDuration);
   document.body.classList.remove('locked');
   updateAtmosphereVisibility();
   musicBtn.disabled = false;

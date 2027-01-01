@@ -257,11 +257,11 @@ h3 { font-family: var(--title-font); }
 }
 #invitationCover.hide { opacity: 0; visibility: hidden; pointer-events: none; }
 #invitationCover.opening .invitation-cover-image {
-  animation: coverLift 0.85s cubic-bezier(.22,.75,.18,1) both;
+  animation: coverLift 1s cubic-bezier(.22,.75,.18,1) both;
 }
 @keyframes coverLift {
-  0% { transform: scale(1) translateY(0); filter: brightness(1); }
-  100% { transform: scale(1.04) translateY(-8%); filter: brightness(.72); }
+  0% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
+  100% { opacity: .45; transform: scale(1.04) translateY(-5%); filter: brightness(.58); }
 }
 .invitation-cover-picture {
   position: absolute;
@@ -290,6 +290,9 @@ h3 { font-family: var(--title-font); }
   bottom: max(24px, calc(env(safe-area-inset-bottom) + 18px));
   left: 50%;
   width: min(88%, 560px);
+  min-height: 2.4em;
+  display: grid;
+  align-items: center;
   margin: 0;
   transform: translateX(-50%);
   color: var(--deep);
@@ -298,6 +301,32 @@ h3 { font-family: var(--title-font); }
   line-height: 1.2;
   text-shadow: 0 1px 4px rgba(244,237,225,.9);
   pointer-events: none;
+}
+.cover-greeting-before,
+.cover-greeting-after {
+  grid-area: 1 / 1;
+  transition: opacity .45s ease, transform .45s ease, filter .45s ease;
+}
+.cover-greeting-before { opacity: 1; }
+.cover-greeting-after {
+  color: var(--cream);
+  font-size: clamp(22px, 5vw, 34px);
+  opacity: 0;
+  text-shadow: 0 2px 12px rgba(14,9,7,.95);
+  transform: translateY(14px);
+  filter: blur(8px);
+}
+.cover-greeting-ampersand { color: var(--gold); }
+#invitationCover.opening .cover-greeting-before {
+  opacity: 0;
+  transform: translateY(-14px);
+  filter: blur(8px);
+}
+#invitationCover.opening .cover-greeting-after {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+  transition-delay: .12s;
 }
 @media (max-width: 767px) and (orientation: portrait) {
   #invitationCover::before {
@@ -413,6 +442,15 @@ h3 { font-family: var(--title-font); }
   margin: 0 auto;
   padding: 0 20px;
   text-shadow: none;
+}
+body.locked #hero .hero-content {
+  opacity: 0;
+  transform: translateY(18px);
+}
+body.cover-opening #hero .hero-content {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity .9s ease .18s, transform .9s ease .18s;
 }
 .event-hero h1 {
   margin: 4px 0 24px;

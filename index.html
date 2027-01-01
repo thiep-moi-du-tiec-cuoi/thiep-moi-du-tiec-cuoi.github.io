@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Great+Vibes&family=Playfair+Display:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body class="locked">
 <canvas id="heroAtmosphere" aria-hidden="true"></canvas>
@@ -37,7 +37,10 @@
       <source media="(max-width: 767px) and (orientation: portrait)" srcset="assets/bia-mobile-cover-v3.webp?v=3">
       <img class="invitation-cover-image" src="assets/bia-cover-v3.webp?v=3" alt="Ảnh cưới Hiếu và Tuyền" fetchpriority="high" decoding="async">
   </picture>
-  <p class="invitation-cover-greeting">Thân mời <span class="guest">Quý khách</span></p>
+  <p class="invitation-cover-greeting" aria-live="polite">
+    <span class="cover-greeting-before">Thân mời <span class="guest">Quý khách</span></span>
+    <span class="cover-greeting-after" aria-hidden="true">Lâm Thị Kim Tuyền <span class="cover-greeting-ampersand">&amp;</span> Nguyễn Phùng Hiếu</span>
+  </p>
 </div>
 <audio id="music" src="assets/music.mp3?v=3" loop preload="none"></audio>
 <button id="musicBtn" aria-label="Bật hoặc tắt nhạc" aria-pressed="false" disabled>♪</button>
@@ -233,6 +236,6 @@
   <button id="photoNext" class="viewer-control viewer-next" aria-label="Ảnh tiếp theo">›</button>
 </dialog>
 <script src="js/config.js?v=2"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>
