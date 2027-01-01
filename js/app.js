@@ -426,18 +426,8 @@ musicBtn.addEventListener('click', () => {
   else music.pause();
 });
 updateMusicButton();
-let resumeMusicOnReturn = false;
 const pauseMusicForBackground = () => {
-  if (!music.paused) {
-    resumeMusicOnReturn = true;
-    music.pause();
-  }
-};
-const resumeMusicFromBackground = () => {
-  if (resumeMusicOnReturn && !document.hidden) {
-    resumeMusicOnReturn = false;
-    play();
-  }
+  if (!music.paused) music.pause();
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -446,7 +436,6 @@ document.addEventListener('visibilitychange', () => {
     atmosphereFrame = 0;
     atmosphereLastPaint = performance.now();
   } else {
-    resumeMusicFromBackground();
     if (document.body.classList.contains('hero-atmosphere-active') && !atmosphereFrame) {
       atmosphereLastPaint = performance.now();
       atmosphereFrame = requestAnimationFrame(animateAtmosphere);
@@ -454,7 +443,6 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('blur', pauseMusicForBackground);
-window.addEventListener('focus', resumeMusicFromBackground);
 window.addEventListener('pagehide', pauseMusicForBackground);
 const invitationCover = $('#invitationCover');
 const introOverlay = $('#introOverlay');
@@ -476,6 +464,7 @@ const finishIntro = () => {
 };
 const closeMainCover = () => {
   if (!document.body.classList.contains('cover-ready')) return;
+  if (music.paused) play();
   document.body.classList.remove('cover-ready');
   document.body.classList.add('cover-opening');
   invitationCover.classList.add('opening');
