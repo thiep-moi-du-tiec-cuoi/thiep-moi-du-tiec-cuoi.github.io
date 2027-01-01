@@ -691,10 +691,19 @@ $('#rsvpForm').onsubmit = async e => {
       body:JSON.stringify({name, attend:rsvpAttendance.value, count:Number(rsvpCount.value), guest, message})
     });
     const result = await res.json();
+    if (result?.error === 'invalid_count' && rsvpAttendance.value === 'no') {
+      setStatus('is-error', 'Hệ thống nhận hồi âm cần được cập nhật để hỗ trợ lựa chọn không tham dự. Gia đình vui lòng triển khai phiên bản Apps Script mới; dữ liệu của bạn vẫn được giữ lại.');
+      return;
+    }
     if (!res.ok || result?.ok !== true) throw new Error('RSVP endpoint rejected the response');
     setStatus('is-success', 'Cảm ơn bạn đã gửi hồi âm!');
-  } catch {
-    setStatus('is-error', 'Gửi hồi âm chưa thành công. Dữ liệu đã nhập được giữ lại; bạn thử lại giúp nhé.');
+  } catch (error) {
+    const text = error?.name === 'TypeError'
+      ? 'Không kết nối được máy chủ hồi âm. Gia đình vui lòng kiểm tra quyền truy cập Web App và phiên bản Apps Script.'
+      : error?.name === 'SyntaxError'
+        ? 'Máy chủ hồi âm trả về dữ liệu không hợp lệ. Gia đình vui lòng kiểm tra cấu hình Apps Script.'
+        : 'Gửi hồi âm chưa thành công. Dữ liệu đã nhập được giữ lại; bạn thử lại giúp nhé.';
+    setStatus('is-error', text);
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = submitLabel;
