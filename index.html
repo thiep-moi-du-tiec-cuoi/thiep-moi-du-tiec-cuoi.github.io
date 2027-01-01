@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Great+Vibes&family=Playfair+Display:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body class="locked">
 <canvas id="heroAtmosphere" aria-hidden="true"></canvas>
@@ -32,6 +32,13 @@
   <button type="button" data-target="gift" aria-label="Quà mừng"></button>
   <button type="button" data-target="thanks" aria-label="Cảm ơn"></button>
 </nav>
+<button id="musicBtn" type="button" aria-label="Bật nhạc" aria-pressed="false" title="Bật nhạc">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path class="music-speaker" d="M4 9v6h4l5 4V5L8 9H4z"></path>
+    <path class="music-wave" d="M16 9a5 5 0 0 1 0 6"></path>
+    <path class="music-mute" d="m17 9 5 6m0-6-5 6"></path>
+  </svg>
+</button>
 <div id="invitationCover" role="button" tabindex="-1" aria-label="Mở thiệp" aria-hidden="true">
     <picture class="invitation-cover-picture">
       <source media="(max-width: 767px) and (orientation: portrait)" srcset="assets/bia_mobile.png?v=1">
@@ -90,8 +97,8 @@
 
   <section id="ceremony" class="page ceremony-theme">
     <header class="ceremony-heading">
-      <p class="section-kicker">Nghi lễ gia tiên</p>
-      <h2 class="ceremony-title">Lễ gia tiên</h2>
+      <p class="section-kicker">Nghi lễ vu quy</p>
+      <h2 class="ceremony-title">Lễ vu quy</h2>
     </header>
     <div class="two ceremony-families">
       <div class="family family-groom">
@@ -259,6 +266,6 @@
   <button id="photoNext" class="viewer-control viewer-next" aria-label="Ảnh tiếp theo">›</button>
 </dialog>
 <script src="js/config.js?v=2"></script>
-<script src="js/app.js?v=9"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>
