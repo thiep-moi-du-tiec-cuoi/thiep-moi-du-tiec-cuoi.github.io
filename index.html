@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Great+Vibes&family=Playfair+Display:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body class="locked">
 <canvas id="heroAtmosphere" aria-hidden="true"></canvas>
@@ -29,6 +29,7 @@
   <button type="button" data-target="album" aria-label="Album ảnh cưới"></button>
   <button type="button" data-target="timeline" aria-label="Trong ngày vui"></button>
   <button type="button" data-target="rsvp" aria-label="Xác nhận tham dự"></button>
+  <button type="button" data-target="gift" aria-label="Quà mừng"></button>
   <button type="button" data-target="thanks" aria-label="Cảm ơn"></button>
 </nav>
 <div id="invitationCover" role="button" tabindex="0" aria-label="Mở thiệp">
@@ -169,6 +170,32 @@
         <button class="rsvp-submit" type="submit">Gửi hồi âm</button>
       </form>
     </div>
+  </section>
+  <section id="gift" class="page gift-section">
+    <div class="gift-heading">
+      <p class="section-kicker">Hộp quà mừng</p>
+      <h2 class="gift-title">Gửi quà mừng tới<br><span>Cô Dâu Chú Rể</span></h2>
+    </div>
+    <div class="gift-accounts" role="group" aria-label="Thông tin tài khoản">
+      <article class="gift-account">
+        <p class="gift-role">Chú rể</p>
+        <p class="gift-bank">Vietinbank</p>
+        <p class="gift-label">Số tài khoản</p>
+        <p class="gift-number" aria-label="Số tài khoản đã được ẩn">••••••••••</p>
+        <p class="gift-label">Chủ tài khoản</p>
+        <p class="gift-owner">NGUYỄN PHÙNG HIẾU</p>
+      </article>
+      <span class="gift-divider" aria-hidden="true"></span>
+      <article class="gift-account">
+        <p class="gift-role">Cô dâu</p>
+        <p class="gift-bank">Vietcombank</p>
+        <p class="gift-label">Số tài khoản</p>
+        <p class="gift-number" aria-label="Số tài khoản đã được ẩn">••••••••••</p>
+        <p class="gift-label">Chủ tài khoản</p>
+        <p class="gift-owner">LÂM THỊ KIM TUYỀN</p>
+      </article>
+    </div>
+    <p class="gift-note">Cảm ơn bạn đã dành tình cảm cho ngày vui của chúng mình.</p>
   </section>
   <section id="thanks" class="page thanks-section">
     <div class="thanks-heading">
