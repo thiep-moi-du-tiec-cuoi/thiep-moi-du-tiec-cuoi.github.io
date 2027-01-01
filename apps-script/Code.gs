@@ -311,7 +311,7 @@ function doPost(e) {
     const guest = validateText(data.guest || '', MAX_GUEST_LENGTH, 'guest', true);
     const message = validateText(typeof data.message === 'undefined' ? '' : data.message, MAX_MESSAGE_LENGTH, 'message', true);
     const attend = data.attend;
-    const count = data.count;
+    const count = attend === 'no' ? 0 : data.count;
 
     if (attend !== 'yes' && attend !== 'no') {
       throw new Error('invalid_attendance');
