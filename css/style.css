@@ -250,7 +250,7 @@ h3 { font-family: var(--title-font); }
   position: absolute;
   inset: -24px;
   content: "";
-  background: url("../assets/bia_desktop.png?v=1") center / cover no-repeat;
+  background: url("../assets/bia_desktop.jpg?v=1") center / cover no-repeat;
   filter: blur(18px) brightness(.42);
   transform: scale(1.05);
   pointer-events: none;
@@ -440,6 +440,7 @@ body.cover-ready #invitationCover { z-index: 30; touch-action: none; }
     background-image: url("../assets/bia_mobile.png?v=1");
   }
   .invitation-cover-image { object-fit: contain; }
+  .invitation-cover-greeting { bottom: max(8px, calc(env(safe-area-inset-bottom) + 4px)); }
 }
 @media (max-width: 767px) {
   .intro-copy { gap: 12px; }

@@ -10,6 +10,7 @@ let pageTransitioning = false;
 let pageTransitionTimer = 0;
 let wheelGestureActive = false;
 let wheelResetTimer = 0;
+let wheelGestureNavigated = false;
 let queuedPageDirection = 0;
 let pageTouchStart = null;
 const wheelGestureResetDelay = 300;
@@ -95,13 +96,17 @@ addEventListener('wheel', event => {
     return;
   }
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest('dialog[open]') || isEditableTarget(target) || isEditableTarget(document.activeElement)) return;
+  if (target?.closest('dialog[open]')) return;
   if (Math.abs(event.deltaY) < 1 || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
 
   const isNewGesture = !wheelGestureActive;
   wheelGestureActive = true;
+  if (isNewGesture) wheelGestureNavigated = false;
   clearTimeout(wheelResetTimer);
-  wheelResetTimer = setTimeout(() => wheelGestureActive = false, wheelGestureResetDelay);
+  wheelResetTimer = setTimeout(() => {
+    wheelGestureActive = false;
+    wheelGestureNavigated = false;
+  }, wheelGestureResetDelay);
 
   const direction = event.deltaY > 0 ? 1 : -1;
   if (document.body.classList.contains('cover-ready')) {
@@ -113,12 +118,18 @@ addEventListener('wheel', event => {
   }
   if (pageTransitioning) {
     event.preventDefault();
-    if (isNewGesture) queuedPageDirection = direction;
+    if (isNewGesture && !wheelGestureNavigated) {
+      queuedPageDirection = direction;
+      wheelGestureNavigated = true;
+    }
     return;
   }
   if (pageCanScroll(activePage, direction)) return;
   event.preventDefault();
-  if (isNewGesture) goToPage(pages.indexOf(activePage) + direction);
+  if (!wheelGestureNavigated) {
+    wheelGestureNavigated = true;
+    goToPage(pages.indexOf(activePage) + direction);
+  }
 }, {passive:false});
 
 addEventListener('touchstart', event => {
@@ -126,17 +137,14 @@ addEventListener('touchstart', event => {
   if (document.body.classList.contains('locked') ||
       document.body.classList.contains('cover-ready') ||
       document.body.classList.contains('cover-opening') ||
-      document.querySelector('dialog[open]') || isEditableTarget(target) ||
-      isEditableTarget(document.activeElement)) return;
+      document.querySelector('dialog[open]') || isEditableTarget(target)) return;
   const touch = event.changedTouches[0];
   if (!touch || !activePage) return;
   pageTouchStart = {
     page:activePage,
     transitioning:pageTransitioning,
     x:touch.clientX,
-    y:touch.clientY,
-    scrollTop:activePage.scrollTop,
-    maxScroll:activePage.scrollHeight - activePage.clientHeight
+    y:touch.clientY
   };
 }, {passive:true});
 addEventListener('touchend', event => {
@@ -154,11 +162,7 @@ addEventListener('touchend', event => {
   const deltaX = touchStart.x - touch.clientX;
   if (Math.abs(deltaY) >= 50 && Math.abs(deltaY) > Math.abs(deltaX)) {
     const direction = deltaY > 0 ? 1 : -1;
-    const beganAtBoundary = touchStart.maxScroll <= 1 ||
-      (direction > 0
-        ? touchStart.scrollTop >= touchStart.maxScroll - 1
-        : touchStart.scrollTop <= 1);
-    if (beganAtBoundary && !pageCanScroll(touchStart.page, direction)) {
+    if (!pageCanScroll(touchStart.page, direction)) {
       if (pageTransitioning) queuedPageDirection = direction;
       else goToPage(pages.indexOf(activePage) + direction);
     }
@@ -396,9 +400,14 @@ const play = () => music.play().catch(error => {
   }
   if (error.name !== 'AbortError') console.error('Không thể phát nhạc thiệp cưới.', error);
 });
-document.addEventListener('pointerdown', () => {
+const tryPlayMusicFromInteraction = () => {
   if (music.paused) play();
-}, {once:true});
+};
+document.addEventListener('pointerdown', tryPlayMusicFromInteraction);
+document.addEventListener('click', tryPlayMusicFromInteraction);
+document.addEventListener('keydown', event => {
+  if (!isEditableTarget(event.target)) tryPlayMusicFromInteraction();
+});
 let resumeMusicOnReturn = false;
 const pauseMusicForBackground = () => {
   if (!music.paused) {
